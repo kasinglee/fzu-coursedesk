@@ -1,0 +1,381 @@
+#account {
+  justify-content: flex-start;
+  padding: 5px 9px;
+  background: var(--input);
+  gap: 8px;
+}
+#account > b {
+  font-size: 12px;
+  font-weight: 500;
+}
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  background: #4580fc20;
+  color: var(--accent);
+  flex: none;
+}
+.accountForm label {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 15px;
+}
+.accountForm input,
+.score {
+  background: var(--input);
+  border: 1px solid var(--line);
+  padding: 9px 11px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+.accountForm input:read-only {
+  color: var(--muted);
+}
+.accountForm p,
+.accounts p,
+.enroll p {
+  line-height: 1.75;
+  font-size: 12px;
+}
+.enroll label {
+  margin: 10px 0;
+}
+.bidhead {
+  padding: 16px 0 14px;
+  font-size: 12.5px;
+}
+.bidhead button,
+.bidtools button,
+.bidfoot button {
+  font-size: 12.5px;
+}
+.connect-status {
+  display: flex;
+  flex: none;
+  gap: 7px;
+  align-items: center;
+  color: var(--text);
+  font-weight: 550;
+}
+.connect-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.connect-status.online i {
+  background: var(--on);
+  box-shadow: 0 0 0 4px #65c98e12;
+}
+#budgets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.budget {
+  background: var(--surface);
+  padding: 14px 18px 17px;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  --bar: #6d9cff;
+}
+.budget.optional {
+  --bar: #58bba6;
+}
+.budget.over {
+  --bar: var(--negative);
+  border-color: color-mix(in srgb, var(--negative) 35%, transparent);
+}
+.budget.over .balance {
+  color: var(--negative);
+}
+.budget .balance {
+  display: inline-flex;
+  gap: 6px;
+  align-items: baseline;
+  font-size: 12px;
+  color: var(--muted);
+}
+.budget strong {
+  font-size: 24px;
+  line-height: 1.25;
+  color: var(--bar);
+  font-weight: 550;
+}
+.budget .meter {
+  margin-top: 9px;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 13px;
+}
+.meter b {
+  color: var(--text);
+  font-size: 14px;
+}
+.meter > div {
+  height: 6px;
+  border-radius: 9px;
+  background: var(--line);
+  overflow: hidden;
+}
+.meter i {
+  display: block;
+  height: 100%;
+  border-radius: 8px;
+  background: var(--bar);
+  transition: width 0.16s ease-out;
+}
+.bidtools {
+  height: 64px;
+  flex: none;
+}
+.bidtools button {
+  padding: 5px 15px;
+}
+.bidtools .segments {
+  flex: none;
+}
+.bidtools .active {
+  color: var(--accent);
+  background: #4580fc21;
+}
+.bidlist {
+  border-radius: 13px 13px 0 0;
+  overflow-anchor: none;
+  padding-right: 6px;
+  margin-right: -6px;
+}
+.bidgroup {
+  border: 1px solid var(--line);
+  background: var(--board);
+  border-radius: 13px;
+  margin-bottom: 9px;
+  overflow: hidden;
+}
+.bidrow {
+  padding-right: 16px;
+  gap: 10px;
+}
+.bidrow .fold {
+  padding: 13px 4px 13px 15px;
+  flex: 1;
+  border-radius: 0;
+  justify-content: flex-start;
+  border: 0;
+  background: none;
+  white-space: normal;
+  text-align: left;
+}
+.fold:hover:enabled {
+  background: var(--hover);
+}
+.fold b {
+  font-size: 14px;
+}
+.fold .brief {
+  text-align: left;
+  font-size: 12.5px;
+  width: clamp(92px, 14vw, 216px);
+}
+.fold .info {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.7;
+  margin-top: 3px;
+}
+.fold svg {
+  color: var(--muted);
+}
+.bidrow .issue {
+  width: clamp(75px, 9vw, 140px);
+  text-align: right;
+  font-size: 12px;
+}
+.bidrow .points {
+  justify-content: flex-end;
+  gap: 7px;
+  width: 91px;
+  flex: none;
+  color: var(--muted);
+  font-size: 12px;
+}
+.score {
+  width: 66px;
+  text-align: center;
+  padding: 6px 4px;
+  font-weight: 550;
+  color: var(--text);
+  background: var(--raised);
+}
+.score:disabled {
+  opacity: 0.45;
+}
+.choices {
+  padding: 0 13px 11px;
+}
+.choice {
+  position: relative;
+  border-radius: 9px;
+  margin-bottom: 4px;
+  padding: 1px 4px 1px 0;
+  background: var(--hover);
+  border: 1px solid transparent;
+  gap: 4px;
+}
+.choice.picked {
+  background: #4580fc11;
+  border-color: #4580fc55;
+}
+.choice.conflicting {
+  border-color: #d963665c;
+  background: #d9636611;
+}
+.choose {
+  border: none;
+  background: none;
+  padding: 11px 13px;
+  flex: 1;
+  text-align: left;
+  white-space: normal;
+  font-size: 12px;
+  gap: 12px;
+}
+.choose:disabled {
+  opacity: 0.7;
+}
+.choose .radio {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 1.5px solid var(--faint);
+  flex: none;
+}
+.picked .radio {
+  border: 4px solid var(--blue);
+  background: white;
+}
+.choose .teacher {
+  width: 20%;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.teacher small {
+  display: block;
+  margin-top: 4px;
+}
+.choice-time {
+  display: grid;
+  grid-template-columns: 100px 105px 1fr;
+  line-height: 1.85;
+}
+.choice-time span,
+.capacity {
+  color: var(--muted);
+}
+.subnote {
+  display: block;
+  font-size: 11px;
+  margin-top: 3px;
+  overflow-wrap: anywhere;
+}
+.possible {
+  color: var(--negative);
+  font-size: 12px;
+}
+.remove {
+  font-size: 12px;
+  color: var(--muted);
+}
+.material {
+  margin: 0 14px 12px;
+  padding: 9px 14px;
+  color: var(--muted);
+  background: var(--hover);
+  border-radius: 8px;
+  font-size: 12px;
+}
+.material select {
+  margin-left: auto;
+  min-width: 216px;
+  color: var(--text);
+  padding: 5px 9px;
+}
+.bidfoot {
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 12px;
+}
+#issues:not(.danger) {
+  color: var(--on);
+}
+.issues .row-link {
+  font-size: 12px;
+}
+.issues p {
+  margin: 8px 0;
+}
+.review {
+  width: 580px;
+}
+.review p {
+  font-size: 12px;
+  line-height: 1.7;
+  margin: 6px 0;
+}
+.review-item {
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.review-item strong {
+  font-size: 14px;
+  color: var(--accent);
+}
+.review-item .muted {
+  display: block;
+  font-size: 11px;
+}
+@media (max-width: 1180px) {
+  #views {
+    gap: 10px;
+  }
+  #views button {
+    font-size: 13px;
+  }
+  .choice-time {
+    grid-template-columns: 78px 80px auto;
+  }
+  .capacity {
+    display: none;
+  }
+  .choice .flat {
+    padding: 7px;
+  }
+  .bidrow .fold {
+    padding-left: 10px;
+  }
+  .bidrow .issue {
+    width: 80px;
+  }
+  .bidrow .brief {
+    width: 100px;
+  }
+}
+@media (max-height: 770px) {
+  .bidhead {
+    padding: 9px 0;
+  }
+  .budget {
+    padding: 10px 14px;
+  }
+  .bidtools {
+    height: 52px;
+  }
+  .bidfoot {
+    padding: 6px 0;
+  }
+}

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <title>福大课表</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="bid.css" />
+    <link rel="stylesheet" href="duo.css" />
+    <link rel="stylesheet" href="quick.css" />
+    <link rel="stylesheet" href="updates.css" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside>
+        <header class="brand row">
+          <img src="app.svg" width="33" height="33" alt="" />
+          <strong>福大课表</strong>
+          <small class="muted" data-version></small>
+          <button
+            data-act="settings"
+            class="icon right"
+            title="设置"
+            aria-label="设置"
+            data-icon="settings"
+          ></button>
+        </header>
+        <button
+          id="account"
+          class="row"
+          data-act="accounts"
+          title="切换账号"
+        ></button>
+        <button data-act="history" class="term row" title="切换课程数据">
+          <span data-icon="layers"></span
+          ><span id="term" class="cut">课程数据</span
+          ><span class="right" data-icon="down"></span>
+        </button>
+        <div class="source row">
+          <button class="primary" data-act="sync">
+            <span data-icon="cloud"></span>同步选课</button
+          ><button data-act="import"><span data-icon="open"></span>导入</button>
+        </div>
+        <div class="rule"></div>
+        <label class="search row"
+          ><span data-icon="search"></span
+          ><input
+            id="search"
+            type="search"
+            autocomplete="off"
+            placeholder="搜索课程、教师或教室"
+            aria-label="搜索课程、教师或教室"
+          /><kbd>Ctrl K</kbd></label
+        >
+        <nav id="filters" class="segments"></nav>
+        <div id="list" class="scroll"></div>
+        <footer id="bottom"></footer>
+        <div id="resize" title="拖动调整侧栏宽度"></div>
+      </aside>
+      <main>
+        <header class="top row">
+          <div class="brand row duo-only">
+            <img src="app.svg" width="31" height="31" alt="" /><strong
+              >福大课表</strong
+            ><small class="muted" data-version></small>
+          </div>
+          <nav id="views" class="row"></nav>
+          <div class="right row duo-only duo-menu">
+            <button data-act="accounts">
+              <span data-icon="user"></span>账号管理
+            </button>
+            <button
+              class="icon"
+              data-act="settings"
+              data-icon="settings"
+              title="设置"
+              aria-label="设置"
+            ></button>
+          </div>
+          <div class="right row tools">
+            <button data-act="conflicts" id="status" class="flat"></button>
+            <button data-act="export">
+              <span data-icon="export"></span>导出
+            </button>
+          </div>
+        </header>
+        <section id="content" class="grow">
+          <div class="center">正在载入课程…</div>
+        </section>
+        <div id="statusline" class="row"></div>
+      </main>
+    </div>
+    <dialog id="modal"></dialog>
+    <div id="toast" role="status" aria-live="polite" hidden></div>
+    <script type="module" src="app.mjs"></script>
+  </body>
+</html>

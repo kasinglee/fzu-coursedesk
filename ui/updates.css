@@ -1,0 +1,91 @@
+[data-act="settings"].new-version {
+  position: relative;
+}
+.new-version::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--blue);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+dialog.software {
+  width: 510px;
+}
+#update-hint {
+  font-size: 12px;
+}
+.app-banner {
+  gap: 13px;
+  margin: 8px 0 20px;
+}
+.app-banner b {
+  font-size: 16px;
+}
+.app-banner button {
+  color: var(--accent);
+}
+.app-banner button svg {
+  transform: rotate(-45deg);
+}
+.update-state {
+  padding: 17px;
+  background: color-mix(in srgb, var(--blue) 5%, var(--surface));
+  border-color: color-mix(in srgb, var(--blue) 22%, transparent);
+}
+.update-state > .row:first-child svg {
+  color: var(--accent);
+}
+.update-state p {
+  font-size: 13px;
+  color: var(--muted);
+  margin: 7px 0 16px;
+  overflow-wrap: anywhere;
+}
+#check-time {
+  margin-right: auto;
+  font-size: 12px;
+}
+#ota-progress {
+  accent-color: var(--blue);
+  width: 100%;
+  margin-bottom: 10px;
+  height: 8px;
+}
+.auto-row {
+  gap: 15px;
+  cursor: pointer;
+  margin: 19px 0 4px;
+}
+.auto-row .muted {
+  display: block;
+  margin-top: 3px;
+  font-size: 12px;
+}
+#auto-check {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--faint);
+  width: 37px;
+  height: 21px;
+  border-radius: 13px;
+  padding: 2px;
+  cursor: pointer;
+}
+#auto-check::before {
+  content: "";
+  display: block;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  background: #fff;
+}
+#auto-check:checked {
+  background: var(--blue);
+}
+#auto-check:checked::before {
+  transform: translateX(16px);
+}

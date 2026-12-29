@@ -1,0 +1,147 @@
+dialog.quick {
+  width: 486px;
+  max-width: 98vw;
+}
+.quick .login-domain {
+  font-size: 13px;
+  margin-bottom: 13px;
+}
+.login-domain svg {
+  color: var(--accent);
+}
+.login-domain .right {
+  color: var(--muted);
+  font-size: 12px;
+  max-width: 48%;
+}
+.quick header {
+  padding-bottom: 10px;
+}
+.quick .modalbody {
+  padding-top: 4px;
+  padding-bottom: 0;
+}
+.quick #campus-frame {
+  height: 288px;
+  position: relative;
+  overflow: hidden;
+}
+.quick .check-row {
+  font-size: 12px;
+  margin-top: 2px;
+}
+.quick p,
+.school-result p,
+.sync-notes .modalbody {
+  font-size: 12px;
+  line-height: 1.75;
+}
+.quick p {
+  margin: 6px 0 13px;
+}
+.quick-status {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  text-align: center;
+  height: 100%;
+  padding: 24px;
+  background: var(--input);
+  font-size: 14px;
+}
+.quick-status small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.quick-status svg {
+  color: var(--accent);
+}
+.quick-status progress {
+  width: 60%;
+  accent-color: var(--blue);
+}
+dialog.school-result {
+  width: min(1180px, 96vw);
+  max-width: 96vw;
+}
+.school-result #campus-frame {
+  height: clamp(300px, calc(100vh - 258px), 770px);
+  margin-top: 12px;
+}
+.school-result p {
+  margin: 0;
+}
+.sync-notes .panel {
+  margin: 9px 0;
+  font-size: 13px;
+}
+.sync-notes .modalbody {
+  user-select: text;
+}
+.saving {
+  color: var(--accent);
+}
+@media (max-height: 750px) {
+  dialog.quick,
+  dialog.school-result {
+    max-height: 97vh;
+  }
+  .quick header,
+  .quick footer {
+    padding-block: 11px;
+  }
+  .quick .login-domain {
+    margin-bottom: 5px;
+  }
+  .quick p {
+    margin: 4px 0 7px;
+  }
+}
+.bidrow .course-toggle {
+  margin-left: 16px;
+  width: 17px;
+  height: 17px;
+  padding: 0;
+  border-radius: 5px;
+  background: var(--input);
+  border: 1px solid var(--faint);
+  flex: none;
+}
+.bidrow .course-toggle.picked {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.bidrow .course-toggle:hover:enabled {
+  border-color: var(--blue);
+}
+.bidrow .course-toggle:disabled {
+  opacity: 0.55;
+}
+.bidrow .fold {
+  padding-left: 0;
+}
+.bidhead > .cut {
+  font-size: 12px;
+}
+@media (max-width: 1150px) {
+  .bidrow .course-toggle {
+    margin-left: 10px;
+  }
+  .bidrow {
+    gap: 7px;
+  }
+}
+.history .start-sync {
+  background: color-mix(in srgb, var(--blue) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--blue) 45%, transparent);
+  color: var(--accent);
+}
+.history .saved-heading {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 15px 0 8px;
+}

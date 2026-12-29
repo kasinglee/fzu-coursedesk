@@ -1,0 +1,415 @@
+:root {
+  --duo-blue: #8bb7ff;
+  --duo-mint: #65d6ba;
+  --duo-violet: #c4acf9;
+}
+:root[data-theme="light"] {
+  --duo-blue: #1b58af;
+  --duo-mint: #08755f;
+  --duo-violet: #7345b1;
+}
+.duo-only {
+  display: none;
+}
+.shell.is-duo {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-duo aside,
+.is-duo .tools {
+  display: none;
+}
+.is-duo .duo-only {
+  display: flex;
+}
+.is-duo .brand {
+  padding: 0 25px 0 0;
+  margin-right: 26px;
+  border-right: 1px solid var(--line);
+}
+.is-duo .top {
+  height: 62px;
+}
+.is-duo .duo-menu button {
+  font-size: 12.5px;
+}
+.duo-open {
+  background: color-mix(in srgb, var(--blue) 8%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 34%, transparent);
+  color: var(--accent);
+  margin-bottom: 16px;
+}
+.duo-open .row {
+  gap: 11px;
+}
+.duo-toolbar {
+  padding: 12px 0;
+  flex: none;
+  gap: clamp(13px, 1.6vw, 32px);
+}
+.duo-toolbar h1 {
+  font-size: 19px;
+}
+.duo-toolbar .people {
+  gap: 6px;
+  flex: none;
+}
+.duo-toolbar .stepper {
+  border-left: 1px solid var(--line);
+  padding-left: clamp(10px, 1.4vw, 23px);
+}
+.duo-toolbar .bars {
+  min-width: 0;
+}
+.duo-toolbar .week {
+  width: clamp(19px, 2.18vw, 35px);
+}
+.duo-toolbar .week span {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+}
+.duo-toolbar .week span i {
+  width: 5px;
+  background: var(--side);
+  opacity: 0.44;
+}
+.duo-toolbar .week.now span i,
+.duo-toolbar .week:hover span i {
+  opacity: 1;
+}
+.duo-toolbar .week.now {
+  background: var(--selected);
+  color: var(--text);
+}
+.blue {
+  --side: var(--duo-blue);
+}
+.mint {
+  --side: var(--duo-mint);
+}
+.person-picker,
+.add-person {
+  height: 37px;
+  border-radius: 10px;
+  min-width: 0;
+  width: clamp(124px, 10.8vw, 185px);
+}
+.person-picker {
+  position: relative;
+  background: color-mix(in srgb, var(--side) 9%, var(--bg));
+  border: 1px solid color-mix(in srgb, var(--side) 23%, transparent);
+  color: var(--side);
+}
+.person-picker:hover {
+  border-color: var(--side);
+}
+.person-picker select {
+  appearance: none;
+  padding: 0 26px 0 37px;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  font-size: 13.5px;
+  font-weight: 550;
+  text-overflow: ellipsis;
+}
+.person-picker option {
+  background: var(--surface);
+  color: var(--text);
+}
+.person-picker > i,
+.person-picker > svg {
+  position: absolute;
+  pointer-events: none;
+}
+.person-picker > i {
+  left: 9px;
+}
+.person-picker > svg {
+  right: 9px;
+}
+.person-picker i,
+.owner i {
+  font-style: normal;
+  display: inline-grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--side) 16%, transparent);
+  border-radius: 5px;
+  color: var(--side);
+  font-weight: 600;
+  font-size: 11px;
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.duo-notice {
+  flex: none;
+  margin: 0 0 11px;
+  padding: 6px 12px;
+  background: var(--input);
+  border-radius: 9px;
+  min-height: 35px;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 12px;
+}
+.duo-notice button {
+  padding: 2px 7px;
+  font-size: 12px;
+}
+.owner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--side);
+  font-size: 12px;
+  font-weight: 550;
+}
+.owner i {
+  font-size: 10px;
+  width: 16px;
+  height: 16px;
+  line-height: 1;
+  border-radius: 4px;
+}
+.pair-grid {
+  grid-template-columns: 54px repeat(14, minmax(0, 1fr));
+  min-height: calc(var(--periods) * 56px + 40px);
+}
+.duo-notice + .timetable .pair-grid {
+  min-height: calc(var(--periods) * 54px + 40px);
+}
+.pair-grid .weekday {
+  letter-spacing: 0.06em;
+}
+.pair-card {
+  --ink: color-mix(in srgb, var(--tint) 33%, var(--text));
+  --surface-tint: color-mix(in srgb, var(--tint) 13%, var(--board));
+  padding: clamp(6px, 0.8vh, 10px) clamp(7px, 0.7vw, 12px);
+  gap: 3px;
+  container-type: inline-size;
+}
+.pair-card.half {
+  padding-inline: clamp(4px, 0.39vw, 9px);
+}
+.pair-card.half[data-owner="left"] {
+  margin-right: 1px;
+}
+.pair-card.half[data-owner="right"] {
+  margin-left: 2px;
+}
+.pair-card.personal-clash {
+  border: 1px dashed var(--negative);
+}
+.card-owners,
+.together {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  white-space: nowrap;
+}
+.card-owners {
+  gap: 8px;
+  flex: none;
+  margin-bottom: 1px;
+}
+.card-owners .owner {
+  gap: 4px;
+  font-size: clamp(10px, 0.81vw, 12px);
+  line-height: 1.2;
+}
+.card-owners .owner i {
+  width: 15px;
+  height: 15px;
+  font-size: 10px;
+}
+.together {
+  margin-left: auto;
+  gap: 3px;
+  flex: none;
+  color: var(--duo-violet);
+  font-size: 10px;
+}
+.pair-card .slot-name {
+  font-size: clamp(12px, 0.96vw, 15.5px);
+  line-height: 1.27;
+  text-wrap: pretty;
+}
+.pair-card .slot-teacher,
+.pair-card .slot-room {
+  font-size: clamp(10.5px, 0.82vw, 13px);
+  line-height: 1.22;
+}
+.pair-card .slot-room {
+  color: var(--ink);
+  gap: 2px;
+}
+.pair-card.short {
+  padding-block: 2px;
+  gap: 1px;
+  justify-content: center;
+}
+.pair-card.short .slot-teacher {
+  display: block;
+  font-size: 10.5px;
+  line-height: 1.08;
+}
+.pair-card.short .slot-name {
+  font-size: 12px;
+  line-height: 1.14;
+}
+.pair-card.short .card-owners {
+  margin-bottom: 0;
+}
+.pair-card.short .slot-name,
+.pair-card.personal-clash .slot-name {
+  -webkit-line-clamp: 1;
+}
+.pair-card.personal-clash:not(.short) .slot-name {
+  -webkit-line-clamp: 2;
+}
+@container (max-width:156px) {
+  .together {
+    display: none;
+  }
+}
+@container (max-width:107px) {
+  .pair-card .slot-room svg {
+    display: none;
+  }
+  .card-owners .owner {
+    gap: 3px;
+  }
+  .pair-card .slot-name {
+    font-size: clamp(11px, 15cqw, 13px);
+  }
+  .pair-card .slot-teacher,
+  .pair-card .slot-room {
+    font-size: clamp(10px, 13cqw, 11.5px);
+  }
+}
+@container (max-width:59px) {
+  .card-owners .owner i {
+    background: none;
+    width: 10px;
+  }
+  .card-owners .owner {
+    gap: 2px;
+  }
+}
+.is-duo #statusline {
+  font-size: 12px;
+  gap: 22px;
+  height: 38px;
+}
+.is-duo #statusline .owner {
+  max-width: clamp(85px, 11vw, 170px);
+  font-size: 11.5px;
+}
+.person-count b {
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 3px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.shared-stat {
+  color: var(--duo-violet);
+  white-space: nowrap;
+}
+.duo-sources {
+  max-width: 36%;
+  color: var(--muted);
+}
+.duo-detail .panel {
+  margin-bottom: 10px;
+}
+.duo-detail .owner {
+  font-size: 14px;
+}
+.duo-detail p {
+  line-height: 1.7;
+  word-break: break-word;
+  margin-top: 4px;
+  font-size: 12.5px;
+}
+.duo-detail p svg {
+  display: inline-block;
+  vertical-align: -2px;
+}
+.duo-subject {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  margin-top: 10px;
+}
+.duo-detail .muted {
+  font-size: 12px;
+}
+.duo-source {
+  margin: 0 0 15px;
+}
+.duo-source > .row {
+  margin-bottom: 6px;
+}
+.duo-source .option {
+  padding: 10px 13px;
+}
+@media (max-width: 1300px) {
+  #views {
+    gap: 14px;
+  }
+  #views button {
+    gap: 6px;
+    font-size: 13px;
+  }
+}
+@media (max-width: 1180px) {
+  #views {
+    gap: 8px;
+  }
+  #views button {
+    gap: 5px;
+    padding-inline: 3px;
+  }
+  .tools {
+    gap: 0;
+  }
+  .tools button {
+    padding: 7px 8px;
+  }
+  .pair-grid {
+    grid-template-columns: 45px repeat(14, minmax(0, 1fr));
+  }
+  .card-owners {
+    gap: 5px;
+  }
+  .is-duo #statusline {
+    gap: 13px;
+  }
+  .duo-toolbar {
+    gap: 10px;
+  }
+  .duo-toolbar .people {
+    gap: 4px;
+  }
+  .duo-toolbar .week {
+    width: 20px;
+  }
+}
+@media (max-height: 790px) {
+  .is-duo .top {
+    height: 54px;
+  }
+  .duo-toolbar {
+    padding: 7px 0;
+  }
+  .is-duo #statusline {
+    height: 32px;
+  }
+}

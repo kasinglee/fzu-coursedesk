@@ -1,0 +1,23 @@
+{
+  "name": "fzu-coursedesk",
+  "productName": "福大课表",
+  "version": "2.3.0",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.mjs",
+  "scripts": {
+    "engine": "node scripts/rust.mjs build",
+    "start": "npm run engine && electron .",
+    "test": "node scripts/rust.mjs test && npm run engine && node --test test/*.test.mjs",
+    "smoke": "electron test/smoke.mjs && electron test/portal.mjs && electron test/login.mjs && electron test/enroll.mjs && electron test/flow.mjs && electron test/duo-ui.mjs && electron test/restart.mjs",
+    "build": "npm run engine && node scripts/build.mjs",
+    "package:win": "npm run engine && node scripts/package-win.mjs",
+    "test:install": "node test/installer.mjs",
+    "package:win:update": "npm run engine && node scripts/package-win.mjs --update-only"
+  },
+  "devDependencies": {
+    "electron": "44.9.0",
+    "rcedit": "5.0.2",
+    "prettier": "3.7.4"
+  }
+}

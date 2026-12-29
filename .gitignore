@@ -1,0 +1,17 @@
+node_modules/
+engine/target/
+artifacts/
+release/
+*.log
+*.lnk
+*_selection.json
+courses_*.json
+native/*.exe
+build/
+*.tmp
+.env*
+*.pfx
+*.key
+*.pem
+*.har
+*.pcap*
