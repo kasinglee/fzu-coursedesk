@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { compatible, reconcile, normalizeTerm } from "../desktop/drafts.mjs";
+import { compatible, reconcile, normalizeTerm } from "./rust-command.mjs";
 
 const term = "2026–2027 学年 · 第二学期";
 const rows = [
@@ -110,7 +110,8 @@ test("new official choice, locked and disabled rows, removed courses and changed
     material,
   );
   assert.equal(missing.tips.length, 2);
-  assert.deepEqual(missing.draft.materials, {});
+  // A retired choice needs review, even if the device has another default.
+  assert.deepEqual(missing.draft.materials, { 0: "" });
   assert.equal(missing.draft.scores[0], "35");
 });
 test("an explicitly cleared selection stays cleared, the server wins when the user has not edited", () => {

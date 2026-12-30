@@ -1,4 +1,6 @@
 import { $, esc, icon, toast } from "./common.mjs";
+import { showResults } from "./results.mjs";
+import { rememberOption, wireRemember } from "./remember.mjs";
 
 const api = window.courses;
 const stamp = (ms) =>
@@ -17,7 +19,17 @@ export function syncNote(s) {
     : s.rules.preview
       ? "学校当前只开放浏览，可先保存预选。"
       : `${stamp(refreshed)} 同步${restored ? " · 沿用 " + restored + " 门预选" : ""}`;
-  return `<span class="cut ${attempt ? "danger" : "muted"}" title="${esc(info)}">${esc(info)}</span>${tips.length ? `<button class="flat danger" data-act="syncNotes">${tips.length} 项需核对</button>` : ""}`;
+  const today =
+    refreshed &&
+    new Date(refreshed).toDateString() === new Date().toDateString();
+  const compact = attempt
+    ? "待核对"
+    : s.rules.preview
+      ? "预览"
+      : today
+        ? stamp(refreshed).slice(-5)
+        : stamp(refreshed).slice(0, 5);
+  return `<span class="cut ${attempt ? "danger" : "muted"}" title="${esc(info)}" aria-label="${esc(info)}">${esc(compact)}</span>${tips.length ? `<button class="flat danger" data-act="syncNotes">${tips.length} 项需核对</button>` : ""}`;
 }
 
 export function quickControls(
@@ -35,6 +47,7 @@ export function quickControls(
     timer,
     reading = false,
     reviewAfter = false,
+    resultsAfter = false,
     placing;
   const active = () => modal.open && modal.classList.contains("quick");
   const bounds = () => {
@@ -80,9 +93,10 @@ export function quickControls(
     clearTimeout(timer);
     token++;
     reading = false;
-    api.cancel().catch(() => {});
+    api.cancel({ account: s.account.id }).catch(() => {});
     progress(message, false);
     $("#quick-retry").hidden = false;
+    $("[data-remember]").disabled = true;
   }
   const timeout = (duration = 28000) => {
     clearTimeout(timer);
@@ -91,7 +105,7 @@ export function quickControls(
       duration,
     );
   };
-  async function open(after = false) {
+  async function open(after = false, check = false) {
     if (s.connected) {
       await api.disconnect();
       s.connected = false;
@@ -100,14 +114,15 @@ export function quickControls(
     stop();
     const generation = token;
     reviewAfter = after;
+    resultsAfter = check;
     const id = s.account.id;
     show(
       "quick",
       "同步最新选课",
-      `<div class="login-domain row">${icon("school", 16)}<b>福州大学教务系统</b><span class="cut right">${esc(s.account.name)}</span></div>
+      `<div class="login-domain row">${icon("school", 16)}<b>福州大学教务系统</b><span class="cut right">${esc(s.account.name)}</span>${after ? "" : '<button data-act="loginAccounts" class="flat link" id="login-change">切换账号</button>'}</div>
     <div id="campus-frame"></div>
-    <label class="check-row"><input type="checkbox" id="include-details">同时同步教材、教学大纲和授课计划</label>
-    <p class="muted">${s.account.number ? "" : "首次同步成功后绑定学号。"}密码直接提交给学校，不在本机保存。自动恢复本轮预选，提交前仍需你确认。</p>`,
+    <div class="row sync-options"><label class="check-row"><input type="checkbox" id="include-details">同时同步教材、大纲和授课计划</label>${rememberOption}</div>
+    <p class="muted">${s.account.number ? "" : "首次同步成功后绑定学号。"}勾选后由 Windows 在本机加密保存密码。同步不会提交选课。</p>`,
       '<button class="flat" data-act="manualSync">手动同步</button><button class="right" data-act="close">取消</button><button id="quick-retry" hidden class="primary" data-act="retryQuick">重新登录</button>',
       "jwcjwxt2.fzu.edu.cn",
     );
@@ -152,9 +167,15 @@ export function quickControls(
       modal.classList.remove("quick");
       stop();
       close();
-      reset(result.view);
-      s.view = "bid";
-      draw(s, { keep: false });
+      await reset(result.view);
+      if (result.passwordWarning) {
+        toast(result.passwordWarning, true);
+        return;
+      }
+      if (resultsAfter && s.sync?.receipt) {
+        showResults(s, show);
+        return;
+      }
       if (result.sync.tips?.length) {
         notes();
         return;
@@ -190,7 +211,10 @@ export function quickControls(
     if (!active()) return false;
     if (type === "quickLogin") {
       clearTimeout(timer);
+      $("#campus-frame").classList.toggle("with-code", !!data?.manual);
       $("#include-details").disabled = false;
+      wireRemember(s, modal, { account: s.account.id }, data);
+      if ($("#login-change")) $("#login-change").disabled = false;
       resize();
     }
     if (type === "quickClose") close();
@@ -198,6 +222,8 @@ export function quickControls(
       timeout();
       progress(data);
       $("#include-details").disabled = true;
+      $("[data-remember]").disabled = true;
+      if ($("#login-change")) $("#login-change").disabled = true;
     }
     if (type === "error") error(data);
     if (type === "latest") latest();
@@ -217,10 +243,15 @@ export function quickControls(
     open,
     events,
     stop,
+    leaveLogin: async () => {
+      stop();
+      modal.classList.remove("quick");
+      await api.cancel({ account: s.account.id });
+    },
     result,
     actions: {
       syncNotes: notes,
-      retryQuick: () => open(reviewAfter),
+      retryQuick: () => open(reviewAfter, resultsAfter),
       manualSync: async () => {
         stop();
         await api.cancel();

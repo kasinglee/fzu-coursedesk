@@ -51,10 +51,10 @@ export class CampusPane {
   loadURL(url) {
     return this.webContents.loadURL(url);
   }
-  show() {
+  show(focus = true) {
     if (!this.isDestroyed()) {
       this.view.setVisible(true);
-      this.focus();
+      if (focus) this.focus();
     }
   }
   hide() {

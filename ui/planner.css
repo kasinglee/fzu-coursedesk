@@ -1,0 +1,432 @@
+/* The timetable stays mounted next to the course or bidding sidebar. */
+#modes {
+  margin-left: auto;
+  padding-left: 12px;
+  flex: none;
+  gap: 12px;
+}
+#modes .segments {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  height: 35px;
+  align-items: stretch;
+  background: var(--input);
+  border-radius: 10px;
+}
+#modes .segments button {
+  width: auto;
+  padding: 0 12px;
+  font-size: 12.5px;
+  gap: 6px;
+  color: var(--muted);
+  font-weight: 500;
+}
+#modes .segments .active {
+  color: var(--text);
+  background: var(--selected);
+  box-shadow: 0 1px 2px #0002;
+}
+#modes .segments .active svg {
+  color: var(--accent);
+}
+#modes .edit-toggle {
+  height: 35px;
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--blue) 25%, transparent);
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  font-size: 12.5px;
+  padding-inline: 13px;
+}
+#modes .edit-toggle.active {
+  color: white;
+  background: var(--blue);
+}
+#modes .edit-toggle:hover {
+  border-color: var(--blue);
+}
+#modes:not([hidden]) ~ .tools,
+#modes:not([hidden]) ~ .duo-menu {
+  margin-left: 16px;
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+}
+.shell.is-editing:not(.twins) aside {
+  margin: 12px 0 12px 12px;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow:
+    0 5px 15px #0000000f,
+    inset 0 0 0 1px var(--line);
+}
+.shell.is-editing .top {
+  border-bottom: none;
+}
+.shell.is-editing #views button {
+  height: 35px;
+  border-radius: 11px;
+  padding-inline: 10px;
+}
+.shell.is-editing #views button.active {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--blue) 14%, transparent);
+}
+.shell.is-editing #views button.active:after {
+  display: none;
+}
+.shell.is-editing #views button:not(.active):hover {
+  background: var(--hover);
+}
+.shell.is-editing #views {
+  gap: 5px;
+}
+.is-editing .top > .duo-only {
+  display: none;
+}
+.is-editing .top {
+  height: 62px;
+}
+.is-editing .top #views {
+  gap: 14px;
+}
+.shell.is-editing {
+  grid-template-columns: clamp(334px, 28vw, 446px) minmax(0, 1fr);
+}
+.shell.is-editing aside {
+  display: flex;
+  gap: 10px;
+  padding: 14px 14px 0;
+  min-height: 0;
+}
+.shell.is-editing aside .brand {
+  padding: 0 2px;
+  border: 0;
+  margin: 0;
+}
+.is-editing .profile-group .term,
+.is-editing aside > :is(.rule, .source, #resize, #list, #bottom, #filters),
+.is-editing #account .avatar {
+  display: none;
+}
+.is-editing aside .search {
+  flex: none;
+  margin: 0;
+}
+.is-editing #account {
+  flex: none;
+  height: 34px;
+}
+.edit-label {
+  font-size: 11.5px;
+  color: var(--side);
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--side) 12%, transparent);
+}
+:is(#editor, #peer-editor) {
+  flex: 1;
+  min-height: 0;
+  flex-direction: column;
+  min-width: 0;
+}
+:is(#editor, #peer-editor):not([hidden]) {
+  display: flex;
+}
+:is(#editor, #peer-editor) .center {
+  padding-inline: 10px;
+  text-align: center;
+}
+.is-editing aside .welcome {
+  gap: 10px;
+  overflow-wrap: anywhere;
+}
+.is-editing aside .welcome h1 {
+  font-size: 16px;
+}
+.is-editing aside .welcome p {
+  line-height: 1.7;
+  font-size: 12.5px;
+}
+.is-editing aside .welcome button {
+  border-radius: 14px;
+  padding: 8px 16px;
+}
+.is-editing aside .welcome .primary {
+  margin-top: 8px;
+}
+.is-editing aside .welcome svg {
+  color: inherit;
+  margin: 0;
+}
+.welcome-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 20px;
+  margin-bottom: 6px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--blue) 12%, transparent);
+}
+.editor-people {
+  gap: 7px;
+  margin-bottom: 7px;
+}
+.edit-person {
+  flex: 1;
+  font-size: 12px;
+  padding: 6px;
+  gap: 5px;
+  color: var(--muted);
+  background: none;
+}
+.edit-person i {
+  color: var(--side);
+  font-style: normal;
+  font-weight: 600;
+}
+.edit-person[aria-pressed="true"] {
+  opacity: 1;
+  border-color: color-mix(in srgb, var(--side) 33%, transparent);
+  background: color-mix(in srgb, var(--side) 8%, transparent);
+  color: var(--side);
+}
+:is(#editor, #peer-editor) .bidhead {
+  padding: 0 0 8px;
+  gap: 5px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  flex: none;
+}
+:is(#editor, #peer-editor) .bidhead > .cut {
+  order: 4;
+  flex-basis: 100%;
+  line-height: 1.4;
+  font-size: 11px;
+}
+:is(#editor, #peer-editor) .bidhead .row {
+  gap: 3px;
+}
+:is(#editor, #peer-editor) .bidhead button {
+  padding: 4px 6px;
+  font-size: 11.5px;
+}
+:is(#editor, #peer-editor) .bidhead .primary svg {
+  display: none;
+}
+:is(#editor, #peer-editor) .connect-status {
+  margin-left: 4px;
+}
+:is(#editor, #peer-editor) .bid-budgets {
+  gap: 7px;
+  flex: none;
+}
+:is(#editor, #peer-editor) .budget {
+  padding: 8px 10px;
+  border-radius: 11px;
+  min-width: 0;
+}
+:is(#editor, #peer-editor) .budget .row {
+  gap: 4px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+:is(#editor, #peer-editor) .budget .row:first-child {
+  flex-wrap: wrap;
+}
+:is(#editor, #peer-editor) .budget strong {
+  font-size: 19px;
+}
+:is(#editor, #peer-editor) .budget .balance {
+  gap: 3px;
+  font-size: 11px;
+}
+:is(#editor, #peer-editor) .budget .meter {
+  margin-top: 3px;
+  font-size: 11px;
+  gap: 8px;
+}
+:is(#editor, #peer-editor) .meter b {
+  font-size: 12px;
+}
+:is(#editor, #peer-editor) .meter > div {
+  height: 4px;
+}
+:is(#editor, #peer-editor) .bidtools {
+  height: 49px;
+  gap: 5px;
+}
+:is(#editor, #peer-editor) .bidtools .segments {
+  flex: auto;
+  display: flex;
+  gap: 1px;
+  padding: 3px;
+}
+:is(#editor, #peer-editor) .bidtools .segments button {
+  flex: 1;
+  width: auto;
+  padding: 4px 2px;
+  font-size: 11.5px;
+}
+:is(#editor, #peer-editor) .bidtools > button {
+  padding: 5px;
+}
+:is(#editor, #peer-editor) .bidfoot {
+  flex: none;
+  padding: 10px 0;
+  gap: 4px;
+}
+:is(#editor, #peer-editor) .bidfoot button {
+  font-size: 12px;
+  padding: 8px 10px;
+}
+:is(#editor, #peer-editor) .bidfoot .issues-button {
+  padding: 7px 10px;
+  gap: 6px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-color: transparent;
+}
+:is(#editor, #peer-editor) .bidfoot .issues-button:hover {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+  border-color: color-mix(in srgb, currentColor 16%, transparent);
+}
+@media (max-width: 1200px) {
+  .twins :is(#editor, #peer-editor) .bidfoot :is(.issues-button, .primary) {
+    padding-inline: 8px;
+    gap: 4px;
+    font-size: 11.5px;
+  }
+}
+:is(#editor, #peer-editor) .bidlist {
+  min-height: 0;
+}
+.is-editing .duo-toolbar {
+  gap: 10px;
+}
+.is-editing .duo-toolbar .people {
+  gap: 4px;
+}
+.is-editing .person-picker,
+.is-editing .add-person {
+  width: clamp(110px, 8.4vw, 154px);
+  font-size: 12px;
+}
+.is-editing .person-picker .picker-value {
+  font-size: 12.5px;
+}
+.is-editing .duo-toolbar .stepper {
+  padding-left: 9px;
+}
+.is-editing .duo-toolbar .week {
+  width: clamp(19px, 1.9vw, 30px);
+}
+.is-editing .pair-grid {
+  min-width: 845px;
+}
+.pair-card .owner i {
+  background: color-mix(in srgb, var(--board) 75%, var(--side));
+}
+.pair-card .owner {
+  color: color-mix(in srgb, var(--side) 83%, var(--text));
+}
+@container (max-width: 138px) {
+  .card-owners {
+    gap: 4px;
+  }
+  .card-owners .owner {
+    font-size: 10.5px;
+    gap: 2px;
+  }
+  .card-owners .owner i {
+    width: 13px;
+    height: 14px;
+  }
+}
+@container (max-width: 99px) {
+  .card-owners {
+    gap: 2px;
+  }
+  .card-owners .owner {
+    font-size: 10px;
+    gap: 1px;
+  }
+  .card-owners .owner i {
+    width: 12px;
+    height: 14px;
+  }
+}
+@media (max-width: 1270px) {
+  #modes {
+    gap: 7px;
+    padding-left: 8px;
+  }
+  #modes .segments button,
+  #modes .edit-toggle {
+    padding-inline: 8px;
+  }
+  #modes:not([hidden]) ~ .tools,
+  #modes:not([hidden]) ~ .duo-menu {
+    padding-left: 7px;
+    margin-left: 7px;
+  }
+  .is-editing .duo-toolbar {
+    flex-wrap: wrap;
+  }
+  .is-editing .duo-toolbar .bars {
+    flex-basis: 100%;
+    justify-content: space-between;
+  }
+  .is-editing .duo-toolbar .stepper {
+    margin-left: auto;
+    border: 0;
+  }
+  .is-editing #statusline {
+    gap: 8px;
+  }
+  .is-editing .duo-sources .cut {
+    display: none;
+  }
+}
+@media (max-width: 1140px) {
+  #views button svg,
+  #modes .segments button svg,
+  .tools #status:not(.danger) {
+    display: none;
+  }
+  #views,
+  .is-editing .top #views {
+    gap: 9px;
+  }
+  .shell.is-editing #views button {
+    padding-inline: 6px;
+  }
+  .is-duo .top > .brand {
+    margin-right: 14px;
+    padding-right: 12px;
+  }
+  .is-editing .grid:not(.pair-grid) {
+    grid-template-columns: 43px repeat(7, minmax(0, 1fr));
+  }
+}
+@media (max-height: 750px) {
+  .shell.is-editing aside {
+    gap: 7px;
+    padding-top: 10px;
+  }
+  .is-editing .brand img {
+    width: 27px;
+  }
+  :is(#editor, #peer-editor) .bidhead {
+    padding-bottom: 5px;
+  }
+  :is(#editor, #peer-editor) .budget {
+    padding-block: 6px;
+  }
+  :is(#editor, #peer-editor) .bidtools {
+    height: 42px;
+  }
+  :is(#editor, #peer-editor) .bidfoot {
+    padding-block: 6px;
+  }
+}

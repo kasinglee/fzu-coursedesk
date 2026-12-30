@@ -1,0 +1,140 @@
+/* Shared account, textbook, library and export menus. */
+.picker {
+  justify-content: space-between;
+  background: var(--raised);
+  border-radius: 11px;
+  gap: 8px;
+  padding: 7px 10px;
+  min-width: 138px;
+  text-align: left;
+  font-size: 12.5px;
+}
+.settings .material-help {
+  margin-top: 7px;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.settings:not(:has(#material-default[value="委托教材供应商统一购买"]))
+  .material-fee {
+  display: none;
+}
+.settings #material-default {
+  min-width: 187px;
+  background: var(--board);
+}
+.material .uses-default .picker-value::after {
+  content: " · 默认";
+  font-size: 11px;
+  color: var(--rail-muted);
+}
+.libtools .picker {
+  max-width: 50%;
+}
+.picker > svg {
+  color: var(--side, var(--muted));
+  transition: transform 0.18s ease;
+}
+.picker[aria-expanded="true"] > svg {
+  transform: rotate(180deg);
+}
+button.picker:is(:focus-visible, [aria-expanded="true"]) {
+  outline: none;
+  border-color: color-mix(in srgb, var(--side, var(--accent)) 60%, transparent);
+  box-shadow: 0 0 0 2px
+    color-mix(in srgb, var(--side, var(--accent)) 12%, transparent);
+}
+button.person-picker {
+  min-width: 0;
+  padding-inline: 9px;
+  background: color-mix(in srgb, var(--side) 9%, var(--bg));
+  gap: 7px;
+}
+.person-picker .picker-value {
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 550;
+  flex: 1;
+}
+.person-picker.mint + .picker-menu {
+  --accent: var(--duo-mint);
+}
+.picker-menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  top: calc(anchor(bottom) + 6px);
+  left: anchor(left);
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  position-visibility: anchors-visible;
+  width: max-content;
+  min-width: max(162px, anchor-size(width));
+  max-width: min(340px, 94vw);
+  max-height: min(42vh, 348px);
+  padding: 5px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 15px;
+  border: 1px solid var(--line);
+  color: var(--text);
+  background: color-mix(in srgb, var(--surface) 84%, var(--raised));
+  box-shadow:
+    0 8px 26px #0003,
+    0 2px 6px #0001;
+  font-size: 12.5px;
+  font-weight: 450;
+  line-height: 1.5;
+  text-align: left;
+}
+.material .picker-menu {
+  /* Flip above the book field before the menu covers the submit area. */
+  margin-bottom: 74px;
+}
+.picker-menu:popover-open {
+  animation: menu-in 0.14s ease-out;
+}
+.picker-menu [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 10px;
+  min-height: 35px;
+  color: var(--text);
+  border-radius: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.picker-menu [aria-selected="true"] {
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  font-weight: 550;
+}
+.picker-menu [aria-selected="false"] svg {
+  visibility: hidden;
+}
+.picker-menu [role="option"]:hover,
+.picker-menu:not(:has([role="option"]:hover))
+  .highlight:not([aria-selected="true"]) {
+  background: var(--selected);
+}
+.picker-menu [aria-selected="true"]:hover {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+}
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .picker-menu:popover-open {
+    animation: none;
+  }
+  .picker > svg {
+    transition: none;
+  }
+}

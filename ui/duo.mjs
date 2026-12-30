@@ -8,9 +8,12 @@ import {
   when,
   weeks,
   teacher,
+  tone,
   empty,
 } from "./common.mjs";
 
+import { picker } from "./picker.mjs";
+import { stage } from "./calendar.mjs";
 const preference = "duo-accounts";
 const direction = ["左", "右"];
 const color = ["blue", "mint"];
@@ -19,18 +22,22 @@ const visibleWeek = (s) => s.duo.weeks[s.duoWeek - 1];
 function person(a, i) {
   return `<span class="owner ${color[i]}"><i>${direction[i]}</i><span class="cut">${esc(a.name)}</span></span>`;
 }
-function chooser(s, i) {
-  const profile = s.duo.profiles[i];
+export function chooser(s, i) {
+  const solo = i == null;
+  const profile = solo
+    ? { account: s.account.id, name: s.account.name }
+    : s.duo.profiles[i];
   if (!profile)
     return `<button class="add-person" data-act="addAccount">${icon("plus", 15)}添加第二个账号</button>`;
-  const opts = s.accounts
-    .map(
-      (a) =>
-        `<option value="${esc(a.id)}" ${a.id === profile.account ? "selected" : ""}>${esc(a.name)}</option>`,
-    )
-    .join("");
-  return `<label class="person-picker row ${color[i]}" title="${direction[i]}侧 · ${esc(profile.name)}">
- <i>${direction[i]}</i><select data-duo-side="${i}" aria-label="${direction[i]}侧账号">${opts}</select>${icon("down", 14)}</label>`;
+  const label = solo ? "当前" : direction[i] + "侧";
+  return picker({
+    label: label + "账号",
+    className: "person-picker " + (solo ? "blue" : color[i]),
+    data: solo ? "data-single-account" : `data-duo-side="${i}"`,
+    items: s.accounts.map((a) => [a.id, a.name]),
+    value: profile.account,
+    prefix: `<i>${solo ? icon("user", 14) : direction[i]}</i>${s.connections?.[profile.account] ? '<span class="session-dot" role="img" aria-label="教务已连接"></span>' : ""}`,
+  });
 }
 function toolbar(s) {
   const d = s.duo;
@@ -52,13 +59,21 @@ function toolbar(s) {
       return `<button class="week ${s.duoWeek === i + 1 ? "now" : ""}" data-act="duoWeek" data-id="${i + 1}" title="${esc(text)}" aria-label="${esc(text)}" aria-pressed="${s.duoWeek === i + 1}"><span>${values}</span>${i + 1}</button>`;
     })
     .join("");
-  return `<div class="row weeknav duo-toolbar">
-  <div class="row people">${chooser(s, 0)}<button class="icon" data-act="duoSwap" aria-label="交换左右账号" title="交换左右账号" ${d.profiles[1] ? "" : "disabled"}>${icon("swap", 17)}</button>${chooser(s, 1)}</div>
+  const issues = d.sides.some((side,i)=>side.pending.length || visibleWeek(s).conflicts[i]);
+  const live = s.courseLink;
+  return `<div class="row weeknav duo-toolbar pair-nav">
+  <div class="row people pair-start">${chooser(s,0)}
+  <button class="icon" data-act="duoSwap" aria-label="交换左右账号" title="交换左右账号" ${d.profiles[1]?"":"disabled"}>${icon("swap",16)}</button>
+  <button class="icon" data-act="duoSources" aria-label="切换课表" title="切换课表">${icon("layers",16)}</button>
+  ${issues ? `<button class="icon danger" data-act="duoIssues" title="冲突或待定" aria-label="冲突或待定">${icon("warn",16)}</button>`:""}</div>
   <div class="row stepper">
   <button class="icon" data-act="duoWeek" data-id="${s.duoWeek - 1}" aria-label="上一周" ${s.duoWeek === 1 ? "disabled" : ""}>${icon("left", 18)}</button>
   <h1>第 ${s.duoWeek} 周</h1>
   <button class="icon" data-act="duoWeek" data-id="${s.duoWeek + 1}" aria-label="下一周" ${s.duoWeek === d.weeks.length ? "disabled" : ""}>${icon("right", 18)}</button>
-  </div><nav class="row bars" aria-label="两人每周课时">${bars}</nav></div>`;
+  </div>
+  <div class="row people pair-end">
+  ${d.profiles[1]?`<button class="link course-sync ${live?"linked":""}" data-act="courseSync" aria-label="同步课程" title="${live?"管理实时同步":"同步课程"}">${icon("people",16)}<span>${live ? "实时" : "同步课程"}</span>${live?(live.from===0?"→":"←"):""}</button>`:""}
+  ${chooser(s,1)}</div><nav class="row bars" aria-label="两人每周课时">${bars}</nav></div>`;
 }
 function notice(s) {
   const d = s.duo;
@@ -73,6 +88,7 @@ function notice(s) {
       return;
     }
     if (!d.sides[i].count) {
+      if (!a.sheet && $(".shell").classList.contains("twins")) return;
       const message = a.sheet ? "尚未勾选课程" : "还没有课表";
       notices.push(
         `${esc(a.name)}${message} <button class="flat link" data-act="duoSingle" data-id="${i}">进入个人课表 ${icon("arrow", 13)}</button>`,
@@ -83,13 +99,17 @@ function notice(s) {
     ? `<div class="duo-notice row">${icon("layers")}${notices.map((n) => `<span>${n}</span>`).join("")}</div>`
     : "";
 }
-function card(s, c, index) {
+function card(s, c, index, joined) {
   const { profiles, sides } = s.duo;
   const owners = [0, 1].filter((i) => c.items[i].length);
   const first = owners[0],
     shared = owners.length === 2,
     overlap = c.items[first].length > 1;
   const list = c.items[first].map((n) => sides[first].lessons[n]);
+  const subject =
+    shared && profiles[1].account === s.account.id
+      ? sides[1].lessons[c.items[1][0]]
+      : list[0];
   const startCol = (c.day - 1) * 2 + 2 + (c.half ? first : 0);
   const title = owners
     .flatMap((i) =>
@@ -109,9 +129,9 @@ function card(s, c, index) {
   const kind = shared ? "both" : first ? "right" : "left";
   const name = list.map((r) => r.name).join(" / ");
   const caption = overlap ? `${list.length} 门课重叠` : teacher(list[0]);
-  return `<button class="slot pair-card ${shared ? "tone2" : first ? "tone1" : "tone0"} ${c.half ? "half" : ""} ${c.start === c.end ? "short" : ""} ${overlap ? "personal-clash" : ""}" data-owner="${kind}" data-act="duoDetail" data-id="${index}"
+  return `<button data-times='[{"day":${c.day},"start":${c.start},"end":${c.end}}]' class="slot pair-card ${joined ? "joined" : ""} ${c.end === s.duo.periods ? "last-period" : ""} ${tone(subject.group)} ${c.half ? "half" : ""} ${c.start === c.end ? "short" : ""} ${overlap ? "personal-clash" : ""}" data-owner="${kind}" data-act="duoDetail" data-id="${index}"
  style="grid-area:${c.start + 1}/${startCol}/${c.end + 2}/span ${c.half ? 1 : 2}" title="${esc(title)}" aria-label="${esc(title)}">
- <span class="card-owners">${owners.map((i) => person(profiles[i], i)).join("")}${shared ? `<span class="together">${icon("people", 13)}同课</span>` : ""}</span>
+ <span class="card-owners">${shared ? `<span class="together">${icon("people", 13)}同课</span>` : person(profiles[first], first)}</span>
  <b class="slot-name">${esc(name)}</b>
  <span class="slot-teacher cut ${overlap ? "danger" : ""}">${esc(caption)}</span>
  ${overlap ? "" : `<span class="slot-room">${icon("pin", 11)}<span class="cut">${esc(room)}</span></span>`}
@@ -120,6 +140,28 @@ function card(s, c, index) {
 function grid(s) {
   const count = s.duo.periods;
   const { cards } = visibleWeek(s);
+  // Keep each button in its original grid lane and share one painted surface.
+  const joined = new Set();
+  const frames = [];
+  for (const left of cards) {
+    if (!left.half || !left.items[0].length) continue;
+    const right = cards.find(
+      (r) =>
+        r.half &&
+        r.items[1].length &&
+        r.day === left.day &&
+        r.start === left.start &&
+        r.end === left.end,
+    );
+    if (!right) continue;
+    joined.add(left);
+    joined.add(right);
+    const a = tone(s.duo.sides[0].lessons[left.items[0][0]].group);
+    const b = tone(s.duo.sides[1].lessons[right.items[1][0]].group);
+    frames.push(
+      `<div aria-hidden="true" class="pair-frame ${a}" style="grid-area:${left.start + 1}/${left.day * 2}/${left.end + 2}/span 2">${a === b ? "" : `<div class="${b}"></div>`}</div>`,
+    );
+  }
   const rows = Array.from(
     { length: count },
     (_, i) =>
@@ -139,40 +181,32 @@ function grid(s) {
       );
     })
     .join("");
-  return `<div class="scroll grow timetable"><div class="grid pair-grid" style="--periods:${count}"><div class="weekday corner" style="grid-area:1/1">节次</div>
- ${rows}${cols}${cards.map((c, i) => card(s, c, i)).join("")}</div>
- ${!cards.length ? empty("本周暂无已排课程", "可以切换教学周或选择其他课表", "calendar") : ""}</div>`;
-}
-function footer(s) {
-  const { profiles, sides, differentTerms } = s.duo,
-    w = visibleWeek(s);
-  const totals = profiles
-    .map((a, i) =>
-      a
-        ? `<span class="row person-count">${person(a, i)}<b>${w.counts[i]} 节</b></span>`
-        : "",
-    )
-    .join("");
-  const issues = sides.reduce(
-    (n, a, i) => n + a.pending.length + w.conflicts[i],
-    0,
-  );
-  const term = differentTerms ? "不同学期" : sides[0].term || sides[1].term;
-  return `${totals}${profiles[1] ? `<span class="shared-stat row" title="另有 ${w.different} 节两人同时上不同的课">${icon("people", 15)}同课 ${w.shared} 节</span>` : ""}
- ${issues ? `<button class="flat danger" data-act="duoIssues">${icon("warn", 14)}冲突或待定</button>` : ""}
- <button class="right flat duo-sources" data-act="duoSources" title="选择两侧课表，仅影响双人视图">${icon("layers", 14)}<span class="cut">${esc(term)}</span> 切换课表 ${icon("down", 13)}</button>`;
+  // Under 610px allocate more room to days with two simultaneous classes.
+  const compact = days
+    .slice(1)
+    .map((_, i) => {
+      const visible = cards.filter((c) => c.day === i + 1);
+      const width = visible.some((c) => c.half)
+        ? 1.5
+        : visible.length
+          ? 1
+          : 0.66;
+      return `repeat(2,minmax(0,${width}fr))`;
+    })
+    .join(" ");
+  return `<div class="grid pair-grid" data-left="${esc(s.duo.profiles[0]?.account)}" style="--periods:${count};--compact-days:${compact}"><div class="weekday corner" style="grid-area:1/1">节次</div>
+ ${rows}${cols}${frames.join("")}${cards.map((c, i) => card(s, c, i, joined.has(c))).join("")}</div>
+ ${!cards.length ? empty("本周暂无已排课程", "可以切换教学周或选择其他课表", "calendar") : ""}`;
 }
 export function drawDuo(s, keep) {
   const target = $("#content");
-  const top = keep ? $(".timetable")?.scrollTop || 0 : 0;
+  const top = keep ? $(".timetable .scroll")?.scrollTop || 0 : 0;
   if (!s.duo) {
     target.innerHTML = '<div class="center">正在读取课表…</div>';
-    $("#statusline").innerHTML = "";
     return;
   }
-  target.innerHTML = toolbar(s) + notice(s) + grid(s);
-  $("#statusline").innerHTML = footer(s);
-  $(".timetable").scrollTop = top;
+  target.innerHTML = toolbar(s) + notice(s) + stage(s, grid(s));
+  $(".timetable .scroll").scrollTop = top;
   $(".week.now")?.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 function detail(s, n, show) {
@@ -190,7 +224,7 @@ function detail(s, n, show) {
         .map((id) => {
           const r = d.sides[i].lessons[id],
             m = r.meeting;
-          return `<div class="duo-subject"><h3>${esc(r.name)}</h3><p>${esc(teacher(r))}　${esc(r.credit ? r.credit + " 学分" : "")}　${esc(r.code)}</p>
+          return `<div class="duo-subject"><h3><i class="dot ${tone(r.group)}"></i> ${esc(r.name)} ${a.account === s.account.id && a.sheet === s.current ? `<button class="flat link" data-act="pointGroup" data-id="${r.group}">选班与投分</button>` : ""}</h3><p>${esc(teacher(r))}　${esc(r.credit ? r.credit + " 学分" : "")}　${esc(r.code)}</p>
        <p>${when(m)}　${weeks(m)}</p><p>${icon("pin", 13)} ${esc(m.room || "教室待定")}</p>${r.notes ? `<p class="muted">${esc(r.notes)}</p>` : ""}</div>`;
         })
         .join("");
@@ -301,15 +335,83 @@ export function duoActions(s, show, close, draw, reset) {
       }
     }
   };
+  async function editTarget(i) {
+    const pair = selected(),
+      p = pair[i];
+    if (!p) return;
+    close();
+    const view =
+      p.account === s.account.id
+        ? null
+        : await window.courses.switchAccount(p.account);
+    if (view) reset(view);
+    if (p.sheet && p.sheet !== s.current)
+      reset(await window.courses.open(p.sheet));
+    s.view = "duo";
+    s.bidding = true;
+    s.duo = null;
+    draw(s);
+    try {
+      await load(pair);
+    } catch (e) {
+      s.view = "board";
+      draw(s);
+      throw e;
+    }
+  }
   const swap = () => {
     if (s.duo?.profiles[1]) return load(selected().reverse());
   };
   return {
-    duo: () => load(preferenceFor(s), true),
-    duoSelect: ({ side, id }) => {
+    duo: () => {
+      if (s.view === "duo") {
+        close();
+        return;
+      }
+      const pair = preferenceFor(s);
+      if (!pair.some((p) => p?.account === s.account.id))
+        pair[0] = { account: s.account.id };
+      return load(pair, true);
+    },
+    refreshDuo: () => load(selected()),
+    restoreDuo: async (pair) => {
+      const sides = pair || selected();
+      s.view = "duo";
+      s.duo = null;
+      draw(s);
+      try {
+        await load(sides);
+      } catch (e) {
+        s.view = "board";
+        draw(s);
+        throw e;
+      }
+    },
+    editFor: async (id) => {
+      const profile = s.duo?.profiles[+id];
+      if (!profile) return;
+      if (profile.sheet && profile.sheet !== profile.current) {
+        show(
+          "confirm",
+          "切换投分课表？",
+          `将编辑${direction[+id]}侧的「${esc(profile.name)}」课表。选中的历史课表将成为该账号的当前课表。${s.connections?.[profile.account] ? "这会断开该账号的教务连接，草稿会保留。" : ""}`,
+          `<button class="right" data-act="close">取消</button><button class="primary" data-act="editConfirmed" data-id="${id}">切换并编辑</button>`,
+        );
+        return;
+      }
+      return editTarget(+id);
+    },
+    editConfirmed: (id) => editTarget(+id),
+    duoSelect: async ({ side, id }) => {
       const pair = selected();
       if (pair[1 - side]?.account === id) return swap();
       pair[side] = { account: id };
+      if (s.bidding && !pair.some((p) => p?.account === s.account.id)) {
+        const view = await window.courses.switchAccount(id);
+        reset(view);
+        s.view = "duo";
+        s.bidding = true;
+      }
       return load(pair);
     },
     duoSwap: swap,
@@ -330,15 +432,6 @@ export function duoActions(s, show, close, draw, reset) {
     },
     duoSingle: async (id) => {
       const person = s.duo.profiles[+id];
-      if (person.account !== s.account.id && s.connected) {
-        show(
-          "confirm",
-          "切换个人账号？",
-          "切换将断开当前教务会话，投分草稿会保留。",
-          `<button class="right" data-act="close">取消</button><button class="primary" data-act="switchAccount" data-id="${s.accounts.findIndex((a) => a.id === person.account)}">切换账号</button>`,
-        );
-        return;
-      }
       close();
       if (person.account !== s.account.id)
         reset(await window.courses.switchAccount(person.account));

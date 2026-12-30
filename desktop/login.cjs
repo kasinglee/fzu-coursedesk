@@ -10,23 +10,54 @@ if (
     "DOMContentLoaded",
     () => {
       const compact = ipcRenderer.sendSync("campus:login", "settings");
-      if (compact) compactLogin(compact);
+      const panel = compact && compactLogin(compact);
+      if (compact && !panel) return;
       const input = document.querySelector("input#Verifycode");
       const image = document.querySelector("img#yzm_pic");
       if (!input || !image) return;
       let generation = 0;
       let userEdit = !!input.value;
+      let retry, watchdog;
+      const networkError = () => {
+        generation++;
+        clearTimeout(retry);
+        clearTimeout(watchdog);
+        if (panel) ipcRenderer.send("campus:display", "image-error");
+        else manual();
+      };
       const pending = () => {
         generation++;
+        clearTimeout(retry);
+        clearTimeout(watchdog);
         userEdit = false;
         input.value = "";
+        if (panel) {
+          panel.busy(true);
+          watchdog = setTimeout(networkError, 15000);
+        }
         input.placeholder = "正在识别算式…";
         input.title = "正在识别新图片";
       };
       const manual = () => {
         if (userEdit) return;
-        input.placeholder = "请手动输入算式结果";
-        input.title = "未能准确识别，请手动输入或点击图片换题";
+        input.placeholder = "请输入算式结果";
+        input.title = "请手动输入或点击图片换题";
+        if (!panel) {
+          input.placeholder = "请手动输入算式结果";
+          return;
+        }
+        panel.manual();
+      };
+      const unreadable = () => {
+        if (userEdit) return;
+        if (!panel || panel.expanded()) return manual();
+        const failures = ipcRenderer.sendSync("campus:login", "unreadable");
+        if (!failures || failures >= 3) return manual();
+        const seq = generation;
+        retry = setTimeout(() => {
+          if (seq === generation && image.isConnected && !userEdit)
+            image.click();
+        }, 350);
       };
       input.addEventListener("input", (event) => {
         if (event.isTrusted) {
@@ -37,13 +68,17 @@ if (
       const read = async () => {
         const seq = ++generation;
         const src = image.currentSrc;
-        if (!src || userEdit || !image.complete) return;
+        if (userEdit || !image.complete) return;
+        clearTimeout(watchdog);
+        clearTimeout(retry);
+        if (!src || !image.naturalWidth) return networkError();
+        if (panel?.expanded()) return manual();
         if (
           !src.startsWith(location.origin + "/plus/verifycode.asp") ||
           image.naturalWidth !== 72 ||
           image.naturalHeight !== 10
         )
-          return manual();
+          return unreadable();
         try {
           const canvas = document.createElement("canvas");
           canvas.width = 72;
@@ -70,15 +105,16 @@ if (
             image.currentSrc !== src
           )
             return;
-          if (!result) return manual();
+          if (!result) return unreadable();
           input.value = result.answer;
+          panel?.busy(false);
           input.title =
             result.label + " = " + result.answer + "，本机识别，可直接修改";
           input.placeholder = "请输入算式结果";
           input.dispatchEvent(new Event("input", { bubbles: true }));
           input.dispatchEvent(new Event("change", { bubbles: true }));
         } catch {
-          if (seq === generation) manual();
+          if (seq === generation) unreadable();
         }
       };
       new MutationObserver(pending).observe(image, {
@@ -86,10 +122,30 @@ if (
         attributeFilter: ["src"],
       });
       image.addEventListener("load", read);
-      image.addEventListener("error", () => {
-        generation++;
-        manual();
-      });
+      image.addEventListener("error", networkError);
+      // Use the existing page control. If a page has no refresh handler,
+      // request a fresh image from that same endpoint, avoiding memory cache.
+      if (panel) {
+        image.addEventListener(
+          "click",
+          () => {
+            const seq = generation;
+            setTimeout(() => {
+              if (generation !== seq || !image.isConnected) return;
+              const next = new URL(image.src);
+              if (
+                next.origin !== location.origin ||
+                next.pathname.toLowerCase() !== "/plus/verifycode.asp"
+              )
+                return networkError();
+              next.searchParams.set("_", String(Date.now()));
+              image.src = next.href;
+            }, 0);
+          },
+          true,
+        );
+        pending();
+      }
       if (image.complete) read();
     },
     { once: true },
@@ -97,7 +153,7 @@ if (
 }
 
 // Keep the school's real fields, validation, submit handler and destination.
-// Only the typed student number is passed to the profile manager.
+// Only a verified, opted-in account can use the OS-backed password store.
 function compactLogin(options) {
   const form = document.querySelector("form#loginForm");
   const user = document.querySelector("#UserName"),
@@ -131,7 +187,8 @@ function compactLogin(options) {
  #loginForm button:disabled{opacity:.68}
  #loginForm button:hover{filter:brightness(1.08)}
  #loginForm .math{display:grid;grid-template-columns:minmax(0,1fr) 125px;align-items:end;gap:12px}
- #yzm_pic{width:125px!important;height:38px!important;border-radius:8px!important;margin:0!important;float:none!important;object-fit:contain!important;background:#fffafa!important}
+ #loginForm .math[hidden]{display:none!important}
+ #yzm_pic{cursor:pointer;width:125px!important;height:38px!important;border-radius:8px!important;margin:0!important;float:none!important;object-fit:contain!important;background:#fffafa!important}
  #loginForm output{color:var(--danger);display:block;font-size:12px;height:17px;text-align:left}
  `;
   document.head.append(style);
@@ -144,10 +201,11 @@ function compactLogin(options) {
   const math = document.createElement("div"),
     note = document.createElement("output");
   math.className = "math";
-  math.append(field("验证码 · 自动识别，可修改", answer), picture);
+  math.hidden = !options.manual;
+  math.append(field("验证码 · 请手动填写", answer), picture);
   picture.title = "点击换一题";
   note.role = "status";
-  user.value = options.number || "";
+  user.value = options.number || options.prefill || "";
   user.readOnly = !!options.number;
   user.placeholder = "输入学号";
   user.removeAttribute("onfocus");
@@ -157,7 +215,19 @@ function compactLogin(options) {
   pass.autocomplete = "off";
   answer.autocomplete = "off";
   answer.inputMode = "numeric";
-  submit.textContent = "登录并同步选课";
+  const busy = (value) => {
+    submit.disabled = value;
+    submit.textContent = value ? "正在准备登录…" : "登录并同步选课";
+  };
+  busy(true);
+  const explain = () => {
+    note.textContent = !math.hidden
+      ? "连续 3 次未能通过验证，请填写算式结果，点击图片可换题。"
+      : options.rejected
+        ? "学校提示验证码有误，已换题，请重新输入密码。"
+        : "";
+  };
+  explain();
   document.body.append(form);
   form.replaceChildren(
     ...form.querySelectorAll("input[type=hidden]"),
@@ -167,17 +237,80 @@ function compactLogin(options) {
     submit,
     note,
   );
-  let sent = false;
+  let sent = false,
+    remember = !!options.remember,
+    saved = "",
+    entered = "";
+  const originalHint = pass.placeholder || "请输入密码";
+  const correctTarget = () =>
+    form.isConnected &&
+    form.method === "post" &&
+    form.action === location.origin + "/logincheck.asp" &&
+    !submit.hasAttribute("formaction") &&
+    user.form === form &&
+    pass.form === form &&
+    pass.type === "password" &&
+    submit.form === form &&
+    (!options.number || user.value.trim() === options.number);
+  ipcRenderer.on("campus:remember", (_, enabled) => {
+    remember = enabled;
+    if (!remember) {
+      saved = entered = "";
+      pass.placeholder = originalHint;
+    }
+  });
+  // Don't populate a remote DOM with a stored password on page load.
+  // Keep it in the isolated preload until a trusted click or Enter.
+  if (remember && options.number && correctTarget()) {
+    ipcRenderer
+      .invoke("campus:remembered")
+      .then((value) => {
+        if (!remember || sent || !correctTarget()) return;
+        saved = value || "";
+        pass.placeholder = saved
+          ? "••••••••　已保存，可直接登录"
+          : "密码不可用，请重新输入";
+      })
+      .catch(() => {});
+  }
   function authorize(e) {
-    if (sent) {
+    if (!correctTarget()) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      note.textContent = "登录表单已变化，请重新同步。";
+      return false;
+    }
+    if (sent || submit.disabled || !answer.value.trim()) {
+      if (!sent && !submit.disabled && !math.hidden) {
+        note.textContent = "请先填写图片中的算式结果。";
+        answer.focus();
+      }
       e.preventDefault();
       e.stopImmediatePropagation();
       return false;
+    }
+    if (e.type === "click" && e.isTrusted && remember && saved && !pass.value)
+      pass.value = saved;
+    if (!pass.value) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      note.textContent = saved ? "请直接点击登录按钮。" : "请输入教务密码。";
+      pass.focus();
+      return false;
+    }
+    if (e.type === "click" && remember) {
+      // The school's handler can transform the field before the submit event.
+      entered = pass.value;
+      setTimeout(() => {
+        entered = "";
+        if (!sent && saved && pass.value === saved) pass.value = "";
+      }, 0);
     }
     const response = ipcRenderer.sendSync(
       "campus:login",
       e.type === "submit" ? "submit" : "identify",
       user.value.trim(),
+      e.type === "submit" && remember ? entered || pass.value : undefined,
     );
     if (response !== true) {
       note.textContent = response || "请重新同步";
@@ -195,6 +328,7 @@ function compactLogin(options) {
     (e) => {
       if (!authorize(e)) return;
       sent = true;
+      saved = entered = "";
       user.readOnly = true;
     },
     true,
@@ -202,6 +336,20 @@ function compactLogin(options) {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") ipcRenderer.send("campus:display", "cancel");
   });
-  ipcRenderer.send("campus:display", "login");
-  (options.number ? pass : user).focus();
+  const display = () =>
+    ipcRenderer.send("campus:display", math.hidden ? "login" : "manual-code");
+  display();
+  (user.value ? pass : user).focus();
+  return {
+    busy,
+    expanded: () => !math.hidden,
+    manual() {
+      if (math.hidden) {
+        math.hidden = false;
+        display();
+      }
+      busy(false);
+      explain();
+    },
+  };
 }

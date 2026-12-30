@@ -1,0 +1,274 @@
+aside {
+  --card: #222327;
+  --well: #2d2e33;
+  --rail-muted: #a5aab4;
+  background: #111214;
+  gap: 10px;
+}
+[data-theme="light"] aside {
+  --card: white;
+  --well: #e9ebf0;
+  --rail-muted: #636a78;
+  background: #f1f2f6;
+}
+aside .brand .icon {
+  background: var(--well);
+  border-radius: 50%;
+}
+.profile-group {
+  border-radius: 18px;
+  overflow: hidden;
+  background: var(--card);
+  flex: none;
+}
+.profile-group :is(#account, .term) {
+  width: 100%;
+  border: 0;
+  background: none;
+  border-radius: 0;
+  padding: 9px 13px;
+  gap: 10px;
+  position: relative;
+}
+.profile-group #account > b {
+  font-size: 13px;
+}
+.profile-group :is(#account, .term):hover {
+  background: var(--hover);
+}
+.profile-group .avatar {
+  width: 29px;
+  height: 29px;
+  border-radius: 10px;
+  background: #548ffa28;
+}
+.profile-group .term:before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 51px;
+  right: 14px;
+  border-top: 1px solid var(--line);
+}
+.profile-group .term > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 29px;
+}
+.profile-group .term {
+  padding-block: 11px;
+}
+aside .source button,
+aside .segments,
+aside .segments button,
+aside .search,
+:is(#editor, #peer-editor) .bidfoot button {
+  border-radius: 26px;
+}
+aside .search {
+  background: var(--well);
+  padding-inline: 14px;
+  height: 38px;
+}
+aside .search kbd {
+  border: none;
+  color: var(--rail-muted);
+}
+aside .segments {
+  background: var(--card);
+}
+aside #list {
+  margin: 0 -12px 0 0;
+  padding: 0 5px 4px 0;
+}
+.course-row,
+:is(#editor, #peer-editor) .bidgroup {
+  border: none;
+  border-radius: 19px;
+  background: var(--card);
+  padding: 0;
+  margin: 0 0 9px;
+}
+.course-row:is(:hover, :focus-within),
+:is(#editor, #peer-editor) .bidgroup:is(:hover, :focus-within) {
+  background: color-mix(in srgb, var(--well) 74%, var(--card));
+}
+.course-row .item {
+  display: flex;
+  align-items: stretch;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 11px 15px 12px;
+  border-radius: 19px;
+}
+.course-row .item > svg {
+  position: absolute;
+  right: 14px;
+  top: 43px;
+}
+.course-row .item b {
+  font-size: 14px;
+  font-weight: 550;
+  padding-right: 17px;
+  display: block;
+  line-height: 21px;
+}
+.course-row .meta {
+  color: var(--rail-muted);
+  margin: 0;
+  gap: 7px;
+  line-height: 17px;
+  font-size: 11.5px;
+}
+.course-row .meta .right {
+  white-space: nowrap;
+}
+.course-row .course-caption {
+  padding-right: 22px;
+}
+.course-caption {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.subject-tag {
+  display: inline-block;
+  color: color-mix(in srgb, var(--tint) 78%, var(--text));
+  background: color-mix(in srgb, var(--tint) 15%, transparent);
+  border-radius: 20px;
+  padding: 2px 9px;
+  line-height: 17px;
+  font-size: 11px;
+  font-weight: 550;
+  max-width: 100%;
+}
+.course-row input[type="checkbox"] {
+  position: absolute;
+  right: 14px;
+  top: 12px;
+  margin: 0;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid var(--faint);
+  background: transparent;
+  cursor: pointer;
+  display: grid;
+  place-content: center;
+}
+.course-row input:checked {
+  border-color: var(--blue);
+  background: var(--blue);
+}
+.course-row input:checked:before {
+  content: "";
+  width: 8px;
+  height: 4px;
+  border: solid white;
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg);
+}
+.course-row input:disabled {
+  opacity: 0.58;
+  cursor: default;
+}
+.course-row .item .danger {
+  color: var(--negative);
+}
+:is(#editor, #peer-editor) .budget {
+  background: var(--card);
+  border-radius: 15px;
+}
+:is(#editor, #peer-editor) .material .picker {
+  background: var(--well);
+  border-radius: 10px;
+}
+:is(#editor, #peer-editor) .bidlist {
+  border-radius: 18px 18px 0 0;
+}
+:is(#editor, #peer-editor) .bidgroup {
+  margin-bottom: 12px;
+}
+.course-row .subject-tag {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.course-row .item b {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+:is(#editor, #peer-editor) .bidfoot button.primary {
+  padding-inline: 15px;
+}
+:is(#editor, #peer-editor) .bidtools .segments {
+  border-radius: 18px;
+}
+:is(#editor, #peer-editor) .bidtools .segments button {
+  border-radius: 18px;
+}
+.is-editing #account {
+  height: 39px;
+}
+@media (max-height: 750px) {
+  .profile-group :is(#account, .term) {
+    padding-block: 6px;
+  }
+  .course-row .item {
+    padding-block: 9px;
+    gap: 3px;
+  }
+  .course-row .item > svg {
+    top: 37px;
+  }
+  .course-row input[type="checkbox"] {
+    top: 10px;
+  }
+}
+
+/* Each rail has an independent scroll timeline. */
+.bid-viewport {
+  position: relative;
+  timeline-scope: --lessons;
+}
+.bid-viewport .bidlist {
+  height: 100%;
+  scroll-timeline: --lessons block;
+}
+.bid-viewport::before,
+.bid-viewport::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  height: min(30px, 15%);
+  z-index: 2;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(var(--edge), var(--rail-surface), transparent);
+  backdrop-filter: blur(3px);
+  mask-image: linear-gradient(var(--edge), black, #0009 38%, transparent);
+  animation: rail-fade linear both;
+  animation-timeline: --lessons;
+}
+.bid-viewport::before {
+  --edge: to bottom;
+  top: 0;
+  animation-range: 0px 28px;
+}
+.bid-viewport::after {
+  --edge: to top;
+  bottom: 0;
+  height: min(22px, 12%);
+  animation-direction: reverse;
+  animation-range: calc(100% - 28px) 100%;
+}
+@keyframes rail-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

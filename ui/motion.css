@@ -1,0 +1,59 @@
+/* Only panel toggles use a view transition. Typing and changing weeks stay immediate. */
+.moving-editor .shell.twins:not(.on-right) aside:first-child,
+.moving-editor .shell.twins.on-right #peer-panel,
+.moving-editor .shell.is-editing:not(.twins) aside:first-child {
+  view-transition-name: left-bids;
+}
+.moving-editor .shell.twins:not(.on-right) #peer-panel,
+.moving-editor .shell.twins.on-right aside:first-child {
+  view-transition-name: right-bids;
+}
+.moving-editor #content {
+  view-transition-name: calendar-body;
+}
+.moving-editor .top {
+  view-transition-name: course-header;
+}
+.moving-editor::view-transition-group(*) {
+  animation-duration: 250ms;
+  animation-timing-function: cubic-bezier(0.22, 0.76, 0.24, 1);
+}
+.moving-editor::view-transition-new(left-bids) {
+  animation: slide-left-panel 240ms cubic-bezier(0.22, 0.76, 0.24, 1) both;
+}
+.moving-editor::view-transition-new(right-bids) {
+  animation: slide-right-panel 240ms cubic-bezier(0.22, 0.76, 0.24, 1) both;
+}
+.moving-editor::view-transition-old(left-bids) {
+  animation: slide-left-panel 175ms ease-in reverse both;
+}
+.moving-editor::view-transition-old(right-bids) {
+  animation: slide-right-panel 175ms ease-in reverse both;
+}
+@keyframes slide-left-panel {
+  from {
+    transform: translateX(-45%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@keyframes slide-right-panel {
+  from {
+    transform: translateX(45%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bidrow .course-caption svg,
+  .bidgroup,
+  .meter i {
+    transition: none;
+  }
+}

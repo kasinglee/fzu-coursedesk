@@ -103,36 +103,6 @@
 .person-picker:hover {
   border-color: var(--side);
 }
-.person-picker select {
-  appearance: none;
-  padding: 0 26px 0 37px;
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  min-width: 0;
-  height: 100%;
-  border: 0;
-  background: transparent;
-  color: var(--text);
-  font-size: 13.5px;
-  font-weight: 550;
-  text-overflow: ellipsis;
-}
-.person-picker option {
-  background: var(--surface);
-  color: var(--text);
-}
-.person-picker > i,
-.person-picker > svg {
-  position: absolute;
-  pointer-events: none;
-}
-.person-picker > i {
-  left: 9px;
-}
-.person-picker > svg {
-  right: 9px;
-}
 .person-picker i,
 .owner i {
   font-style: normal;
@@ -189,8 +159,6 @@
   letter-spacing: 0.06em;
 }
 .pair-card {
-  --ink: color-mix(in srgb, var(--tint) 33%, var(--text));
-  --surface-tint: color-mix(in srgb, var(--tint) 13%, var(--board));
   padding: clamp(6px, 0.8vh, 10px) clamp(7px, 0.7vw, 12px);
   gap: 3px;
   container-type: inline-size;

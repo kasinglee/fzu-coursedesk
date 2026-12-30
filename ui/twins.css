@@ -1,0 +1,440 @@
+#peer-panel[hidden] {
+  display: none;
+}
+.shell.twins {
+  --rail-width: clamp(316px, 22.6vw, 402px);
+  grid-template-columns: var(--rail-width) minmax(0, 1fr) var(--rail-width);
+}
+.shell.planning {
+  grid-template-rows: 58px minmax(0, 1fr);
+}
+.shell.planning:not(.is-editing) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell.planning:not(.is-editing) aside {
+  display: none;
+}
+.shell.planning:not(.is-editing) #content {
+  grid-column: 1;
+}
+.shell.planning:not(.is-duo).is-editing {
+  grid-template-columns: clamp(330px, 25vw, 420px) minmax(0, 1fr);
+}
+.shell.planning:not(.is-duo) .top .tools {
+  display: flex;
+  margin-left: 10px;
+}
+.shell.planning:not(.is-duo) .top .tools button {
+  padding-inline: 9px;
+}
+.shell.planning .top > .brand {
+  padding: 0 20px 0 0;
+  margin-right: 18px;
+  border-right: 1px solid var(--line);
+}
+@media (max-width: 1170px) {
+  .shell.planning .top > .brand {
+    margin-right: 8px;
+    padding-right: 9px;
+  }
+  .shell.planning #views button {
+    padding-inline: 5px;
+  }
+  .shell.planning .top .tools #status:not(.danger) {
+    display: none;
+  }
+}
+
+.planning main {
+  display: contents;
+}
+.planning .top {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  padding-inline: 18px;
+  height: auto;
+}
+.planning .top > .duo-only {
+  display: flex;
+}
+.planning.is-duo .top .tools {
+  display: none;
+}
+.planning {
+  --workspace: #101113;
+  --rail-surface: #191a1e;
+  background: var(--workspace);
+}
+[data-theme="light"] .planning {
+  --workspace: #eaeef4;
+  --rail-surface: #f7f9fc;
+}
+.planning .top {
+  background: var(--bg);
+  border-bottom: 0;
+}
+.shell.planning aside {
+  grid-row: 2 / -1;
+  grid-column: 1;
+  margin: 12px 0 12px 12px;
+  padding: 14px 13px 0;
+  gap: 12px;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow:
+    0 6px 16px #00000010,
+    inset 0 0 0 1px var(--line);
+  background: var(--rail-surface);
+}
+[data-theme="dark"] .shell.planning aside {
+  --card: #24262b;
+  --well: #303237;
+}
+.shell.twins:not(.on-right) #peer-panel,
+.shell.twins.on-right aside:first-child {
+  margin: 12px 12px 12px 0;
+}
+.twins #peer-panel {
+  grid-column: 3;
+}
+.twins.on-right aside:first-child {
+  grid-column: 3;
+}
+.twins.on-right #peer-panel {
+  grid-column: 1;
+}
+.planning aside .brand,
+.twins #peer-account .avatar {
+  display: none;
+}
+.twins #peer-account,
+.twins #account {
+  height: 38px;
+  padding: 6px 10px;
+  gap: 8px;
+  flex: none;
+  border: none;
+  border-radius: 14px;
+  background: var(--card);
+  justify-content: flex-start;
+}
+.twins #peer-account:hover,
+.twins #account:hover {
+  background: var(--well);
+}
+.twins #peer-account b {
+  font-weight: 500;
+  font-size: 13px;
+}
+.twins #account .edit-label,
+.twins #peer-account .edit-label {
+  font-size: 11px;
+  flex: none;
+}
+.planning #content {
+  grid-column: 2;
+  min-width: 0;
+  padding: 0 12px 12px;
+  grid-row: 2;
+  min-height: 0;
+  overflow: hidden;
+}
+.twins .duo-sources .cut {
+  display: none;
+}
+.planning #content {
+  container-type: inline-size;
+  container-name: calendar;
+}
+.planning .duo-toolbar {
+  margin: 12px 0;
+  padding: 10px 12px;
+  gap: 12px;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+  border-radius: 18px;
+  background: var(--rail-surface);
+  box-shadow:
+    0 3px 12px #0000000b,
+    inset 0 0 0 1px var(--line);
+}
+.planning .duo-toolbar .bars {
+  gap: 3px;
+  width: 100%;
+  overflow: visible;
+  flex-wrap: wrap;
+  justify-content: space-between;
+}
+.planning .duo-toolbar .week {
+  width: auto;
+  flex: 1 0 17px;
+  min-width: 17px;
+  max-width: 44px;
+  height: 39px;
+  border-radius: 9px;
+}
+.planning .duo-toolbar .week.now {
+  background: color-mix(in srgb, var(--blue) 17%, transparent);
+}
+.planning .duo-toolbar .stepper {
+  border: 0;
+  padding: 0;
+}
+.planning .duo-notice {
+  background: var(--rail-surface);
+  border-radius: 13px;
+}
+.planning .timetable {
+  border-radius: 19px;
+  border-color: var(--line);
+}
+.planning .duo-toolbar .people {
+  gap: 6px;
+}
+.planning .duo-toolbar .person-picker {
+  width: clamp(120px, 8.4vw, 155px);
+}
+.planning .duo-toolbar .sync-duo {
+  height: 37px;
+}
+.twins .timetable .pair-grid {
+  min-width: 0;
+  min-height: calc(var(--periods) * 49px + 40px);
+  grid-template-columns: 42px repeat(14, minmax(0, 1fr));
+}
+.twins .pair-card {
+  padding: 6px;
+  gap: 3px;
+}
+.twins .pair-card.half {
+  padding: 4px 3px;
+}
+.twins .person-picker {
+  width: clamp(94px, 7.8vw, 145px);
+}
+.twins .person-picker .picker-value {
+  font-size: 12px;
+}
+.planning .duo-toolbar h1 {
+  font-size: 16px;
+}
+.planning .duo-toolbar .stepper {
+  gap: 3px;
+}
+.twins .stepper .icon {
+  width: 24px;
+}
+.twins .bidfoot button {
+  padding-inline: 6px;
+}
+.twins .sync-duo span {
+  display: inline;
+}
+@container (max-width:129px) {
+  .pair-card[data-owner="both"] .owner span {
+    display: none;
+  }
+  .pair-card[data-owner="both"] .together {
+    display: flex;
+    margin-left: 3px;
+  }
+  .pair-card[data-owner="both"] .owner {
+    flex: none;
+  }
+}
+@container (max-width:58px) {
+  .pair-card.half .owner span {
+    display: none;
+  }
+}
+@media (max-width: 1510px) {
+  .twins .sync-duo span {
+    display: none;
+  }
+  .twins #statusline .owner span {
+    max-width: 65px;
+  }
+}
+
+@container calendar (max-width: 895px) {
+  .planning .duo-toolbar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 9px;
+    padding: 11px 13px 9px;
+  }
+  .planning .duo-toolbar .stepper {
+    justify-self: end;
+  }
+  .planning .duo-toolbar .bars {
+    grid-column: 1/-1;
+    gap: 4px;
+    justify-content: space-between;
+  }
+  .planning .duo-toolbar .week {
+    height: 41px;
+    max-width: none;
+    gap: 2px;
+  }
+  .planning .duo-toolbar .person-picker {
+    width: clamp(105px, 21cqw, 165px);
+  }
+  .twins .duo-toolbar .sync-duo span {
+    display: inline;
+  }
+}
+@container calendar (max-width: 680px) {
+  .twins .duo-toolbar .sync-duo span {
+    display: none;
+  }
+  .planning .duo-toolbar button.person-picker {
+    gap: 3px;
+    padding-inline: 6px;
+    flex: 1 1 0;
+    max-width: 132px;
+  }
+  .planning .person-picker > i {
+    width: 17px;
+  }
+  .planning .person-picker .session-dot {
+    left: 17px;
+  }
+  .planning .person-picker > svg {
+    width: 12px;
+  }
+}
+@container calendar (max-width: 540px) {
+  .planning .duo-toolbar .person-picker {
+    width: clamp(84px, 20cqw, 106px);
+  }
+  .planning .duo-toolbar .people {
+    gap: 3px;
+  }
+  .planning .duo-toolbar .sync-duo {
+    padding-inline: 6px;
+  }
+  .planning .duo-toolbar .stepper h1 {
+    min-width: 66px;
+  }
+  .planning .duo-toolbar .bars {
+    gap: 1px;
+  }
+  .planning .duo-toolbar .people .icon {
+    width: 24px;
+  }
+  .planning .duo-toolbar {
+    padding-inline: 8px;
+  }
+}
+@media (max-width: 1200px) {
+  .shell.twins {
+    --rail-width: 288px;
+  }
+  .shell.planning aside {
+    padding-inline: 10px;
+  }
+  .planning #content {
+    padding-inline: 9px;
+  }
+  .twins .person-count {
+    flex: none;
+  }
+  .twins .bidrow {
+    padding: 12px;
+    gap: 6px 8px;
+  }
+  .twins .bidrow .points {
+    min-width: 0;
+    padding-inline: 5px 7px;
+  }
+  .twins .points .score {
+    width: 36px;
+  }
+  .twins .bidrow .fold b {
+    font-size: 14px;
+  }
+  .twins .bidrow .info {
+    font-size: 11px;
+  }
+  .twins .bidrow .course-caption {
+    gap: 4px;
+  }
+}
+@media (max-height: 750px) {
+  .shell.planning aside {
+    gap: 8px;
+    padding-top: 10px;
+  }
+  .planning .duo-toolbar {
+    padding-block: 6px;
+    margin-block: 9px;
+  }
+  .planning .duo-toolbar .week {
+    height: 38px;
+    gap: 1px;
+  }
+}
+.twins .pair-card {
+  container-type: size;
+}
+@container (min-height: 96px) and (min-width: 63px) {
+  .twins .pair-card:not(.personal-clash) .slot-name {
+    -webkit-line-clamp: 3;
+    font-size: clamp(12px, 13cqw, 14px);
+    line-height: 1.2;
+  }
+}
+@container calendar (max-width:615px) {
+  .twins .timetable .pair-grid {
+    grid-template-columns: 34px var(--compact-days);
+    min-height: calc(var(--periods) * 53px + 38px);
+  }
+  .twins .pair-grid .weekday {
+    font-size: 11px;
+  }
+  .twins .period small {
+    font-size: 9px;
+  }
+  .twins .pair-card {
+    padding: 4px 2px;
+    margin-inline: 1px;
+    gap: 2px;
+  }
+  .twins .pair-card .card-owners {
+    gap: 1px;
+  }
+  .twins .card-owners .owner span,
+  .twins .pair-card .together {
+    display: none;
+  }
+  .twins .pair-card .slot-name {
+    font-size: 11px;
+    -webkit-line-clamp: 3;
+  }
+  .twins .pair-card .slot-room {
+    font-size: 10px;
+  }
+  .planning .duo-notice {
+    flex-wrap: wrap;
+    gap: 2px;
+  }
+}
+@container (max-width:33px) {
+  .twins .pair-card.half .slot-room,
+  .twins .pair-card.half .slot-teacher {
+    display: none;
+  }
+  .twins .pair-card.half .slot-name {
+    writing-mode: vertical-rl;
+    flex: 1;
+    min-height: 0;
+    display: block;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.2;
+    align-self: center;
+  }
+  .twins .pair-card.half .card-owners {
+    align-self: center;
+  }
+}

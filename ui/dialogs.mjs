@@ -10,6 +10,7 @@ import {
   tabs,
   empty,
 } from "./common.mjs";
+import { picker } from "./picker.mjs";
 import { bookCard } from "./views.mjs";
 
 const api = window.courses;
@@ -136,6 +137,7 @@ export function courseDetail(s, id, tab = "overview") {
     dot(c.group) + esc(c.name),
     `<nav class="segments">${menu}</nav><div class="details">${body}</div>`,
     `<div class="cut grow">${esc(teacher(c))}</div>
+ ${s.view === "board" ? `<button data-act="pointGroup" data-id="${c.group}">选班与投分</button>` : ""}
  ${!inactive && !s.rules?.live && !chosen && other ? `<button data-act="compare" data-id="${id}" title="保留原班并在课表中同时显示">同时加入</button>` : ""}
  <button class="${chosen ? "" : "primary"}" data-act="pick" data-id="${id}" ${inactive ? "disabled" : ""}>${label}</button>`,
     meta,
@@ -165,7 +167,16 @@ export function exportDialog(s) {
   show(
     "export",
     "导出课程资料",
-    `<section class="panel"><label class="row">范围<select class="right" id="scope"><option value="all">全部教学班（${s.catalog.rows.length}）</option><option value="chosen">已选教学班（${s.chosen.size}）</option></select></label></section>
+    `<section class="panel"><div class="row">范围${picker({
+      id: "scope",
+      label: "导出范围",
+      className: "right",
+      value: "all",
+      items: [
+        ["all", `全部教学班（${s.catalog.rows.length}）`],
+        ["chosen", `已选教学班（${s.chosen.size}）`],
+      ],
+    })}</div></section>
   <div class="row"><h3>导出格式</h3><button data-act="formats" class="flat right link">全选 / 取消全选</button></div>
   <section class="panel">${types.map(([value, text]) => `<label class="check-row"><input name="format" value="${value}" type="checkbox" ${value === "flat" ? "checked" : ""}>${text}</label>`).join("")}</section>`,
     '<button class="right" data-act="close">取消</button><button class="primary" data-act="saveExport">选择文件夹并导出</button>',
@@ -192,26 +203,49 @@ export function history(s) {
     "预选班级、积分、教材和周次按账号自动保存。",
   );
 }
-export function settings() {
+export function settings(s) {
   const theme = localStorage.getItem("theme") || "dark";
   show(
     "settings",
     "设置",
     `<div class="panel">
-  <label class="row">外观<select id="theme" class="right">${[
-    ["dark", "深色"],
-    ["light", "浅色"],
-    ["system", "跟随系统"],
+  <div class="row">外观<div role="group" aria-label="主题外观" class="right row appearance" id="theme">${[
+    ["light", "浅色", "sun"],
+    ["dark", "深色", "moon"],
+    ["system", "跟随系统", "monitor"],
   ]
     .map(
-      ([v, t]) =>
-        `<option value="${v}" ${theme === v ? "selected" : ""}>${t}</option>`,
+      ([v, t, symbol]) =>
+        `<button data-act="appearance" data-id="${v}" aria-pressed="${theme === v}">${icon(symbol, 15)}${t}</button>`,
     )
-    .join("")}</select></label>
+    .join("")}</div></div>
+  <div class="rule"></div>
+  <div class="row">双人选课栏<div role="group" aria-label="双人选课栏布局" class="right row appearance" id="rail-layout">${[
+    ["standard", "两侧同向"],
+    ["mirror", "右侧镜像"],
+  ]
+    .map(
+      ([mode, text]) =>
+        `<button data-act="railLayout" data-id="${mode}" aria-pressed="${document.documentElement.dataset.railLayout === mode}">${text}</button>`,
+    )
+    .join("")}</div></div>
+  <div class="rule"></div>
+  <div class="row">默认教材获取方式${picker({
+    id: "material-default",
+    className: "right",
+    label: "默认教材获取方式",
+    items: s.materialMethods.map((method) => [
+      method,
+      method || "每门手动选择",
+    ]),
+    value: s.materialDefault,
+  })}</div>
+  <p class="material-help muted">本机所有账号共用。已单独选择的课程不变，学校未提供该选项时需手动选择。</p>
+  <p class="material-help material-fee danger">统一购买可能产生教材费，请在提交前逐门核对。</p>
   <div class="rule"></div>
   <div class="row">课程数据<button class="right" data-act="history">管理与切换</button></div>
   <div class="rule"></div>
-  <div class="row">版本与更新<span class="muted" id="update-hint"></span><button class="right" data-act="updates">更新设置 ${icon("right",14)}</button></div>
+  <div class="row">版本与更新<span class="muted" id="update-hint"></span><button class="right" data-act="updates">更新设置 ${icon("right", 14)}</button></div>
  </div>
  <h3>键盘快捷键</h3><div class="panel keys"><p>搜索课程<kbd>Ctrl K</kbd></p><p>上一周 / 下一周<kbd>←　→</kbd></p><p>导入课程<kbd>Ctrl O</kbd></p><p>导出资料<kbd>Ctrl E</kbd></p><p>关闭弹窗<kbd>Esc</kbd></p></div>
  <div class="row muted"><img src="app.svg" width="24" alt="">福大课表 ${esc($("[data-version]").textContent)}　·　Windows x64</div>`,

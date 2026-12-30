@@ -1,0 +1,56 @@
+dialog.receipt {
+  width: 690px;
+}
+.receipt .modalbody {
+  user-select: text;
+}
+.receipt-status {
+  padding: 13px 16px;
+  background: var(--board);
+  border-radius: 14px;
+}
+.receipt-status b {
+  color: var(--accent);
+  font-size: 14px;
+}
+.receipt-status.matched b {
+  color: var(--on);
+}
+.receipt-status.pending b {
+  color: var(--negative);
+}
+.receipt-status p,
+.receipt-line p,
+.receipt-line small {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+  margin: 3px 0 0;
+}
+.receipt-totals {
+  margin: 14px 0 1px;
+  color: var(--accent);
+  font-size: 12px;
+}
+.receipt-line {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.receipt-line:last-child {
+  border-bottom: none;
+}
+.receipt-values {
+  max-width: 49%;
+  text-align: right;
+}
+.receipt-values b {
+  display: block;
+  font-weight: 500;
+}
+.receipt-line p.danger {
+  color: var(--negative);
+}

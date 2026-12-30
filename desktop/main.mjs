@@ -59,13 +59,13 @@ else {
             if(document.querySelector('.grid,.welcome')){
               const info={
                loaded:!!document.querySelector('.grid'),
-               bid:!!document.querySelector('#views [data-id="bid"]'),
+               bid:!!document.querySelector('#modes [data-id="bid"]'),
                accounts:!!document.querySelector('#account b'),
                selected:document.querySelector('#bottom').textContent,
                visible:document.querySelectorAll('.slot').length,
                sandbox:typeof require==='undefined'&&typeof courses==='object'
               }
-              const pair=document.querySelector('#views [data-id="duo"]')
+              const pair=document.querySelector('#modes [data-id="duo"]')
               if(!pair||!info.loaded){done(info);return}
               pair.click()
               const verify=()=>{

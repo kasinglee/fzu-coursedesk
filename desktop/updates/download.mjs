@@ -3,7 +3,7 @@
 import fsp from "node:fs/promises";
 import path from "node:path";
 import crypto from "node:crypto";
-import { repository, artifactFilename } from "./artifact.mjs";
+import { repository, policy } from "./artifact.mjs";
 export function expectedChecksum(text, filename) {
   const match = text.trim().match(/^([a-f0-9]{64})\s+\*?([^\r\n]+)$/i);
   if (!match || match[2] !== filename) throw Error("更新校验文件无效");
@@ -16,11 +16,12 @@ export function checkCancellation(control) {
 export async function downloadVerified(
   update,
   directory,
-  { fetcher = fetch, onProgress = () => {}, control = () => null } = {},
+  { engine, fetcher = fetch, onProgress = () => {}, control = () => null } = {},
 ) {
   const prefix = repository + "releases/download/";
   if (
-    update.filename !== artifactFilename(update.version) ||
+    update.filename !==
+      (await policy({ action: "filename", version: update.version }, engine)) ||
     update.url !== prefix + "v" + update.version + "/" + update.filename ||
     update.checksumURL !== update.url + ".sha256"
   )

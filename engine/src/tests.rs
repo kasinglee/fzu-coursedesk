@@ -23,6 +23,26 @@ fn conflict_window() {
     assert!(c.plan(vec![4], 1).is_err());
 }
 #[test]
+fn one_point_only_for_new_required_picks() {
+    let c = Catalog::new(&json!({"courses":[
+        {"course_name":"必修甲","course_type":"必修"},
+        {"course_name":"选修","course_type":"选修"},
+        {"course_name":"已中选","course_type":"必修"},
+        {"course_name":"免投分","course_type":"必修"},
+        {"course_name":"未勾选","course_type":"必修"}
+    ]})).unwrap();
+    let rules = json!({"live":true,"caps":[100,320],"locked":[2],"free":[3]});
+    let bid = |scores| c.bid(vec![0,1,2,3],&json!({"scores":scores}),&rules).unwrap();
+    let selected = bid(json!({}));
+    assert_eq!(selected["draft"]["scores"],json!({"0":"1"}));
+    assert_eq!(selected["pools"][0]["remaining"],99);
+    assert_eq!(selected["groups"][1]["issue"],"待投分");
+    assert_eq!(selected["groups"][4]["issue"],"必修课尚未选班");
+    assert_eq!(bid(json!({"0":"73"}))["groups"][0]["score"],73);
+    assert_eq!(bid(json!({"0":""}))["groups"][0]["score"],1);
+    assert_eq!(bid(json!({"0":"0"}))["groups"][0]["issue"],"请输入正整数");
+}
+#[test]
 fn details_are_plain_text() {
     assert_eq!(capture::detail("<body><div> ISBN&nbsp;名称</div><script>bad()</script><table><tr><td>111</td><td>教材</td></tr></table><p hidden>hidden</p></body>").unwrap(),"ISBN 名称\n111 教材");
     assert!(capture::detail("<input type=password>").is_err());

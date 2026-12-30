@@ -22,9 +22,12 @@ dialog.quick {
   padding-bottom: 0;
 }
 .quick #campus-frame {
-  height: 288px;
+  height: 215px;
   position: relative;
   overflow: hidden;
+}
+.quick #campus-frame.with-code {
+  height: 288px;
 }
 .quick .check-row {
   font-size: 12px;
@@ -98,41 +101,6 @@ dialog.school-result {
   }
   .quick p {
     margin: 4px 0 7px;
-  }
-}
-.bidrow .course-toggle {
-  margin-left: 16px;
-  width: 17px;
-  height: 17px;
-  padding: 0;
-  border-radius: 5px;
-  background: var(--input);
-  border: 1px solid var(--faint);
-  flex: none;
-}
-.bidrow .course-toggle.picked {
-  background: var(--blue);
-  border-color: var(--blue);
-  color: white;
-}
-.bidrow .course-toggle:hover:enabled {
-  border-color: var(--blue);
-}
-.bidrow .course-toggle:disabled {
-  opacity: 0.55;
-}
-.bidrow .fold {
-  padding-left: 0;
-}
-.bidhead > .cut {
-  font-size: 12px;
-}
-@media (max-width: 1150px) {
-  .bidrow .course-toggle {
-    margin-left: 10px;
-  }
-  .bidrow {
-    gap: 7px;
   }
 }
 .history .start-sync {

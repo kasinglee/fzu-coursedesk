@@ -1,9 +1,10 @@
 import { CampusPane } from "./campus-pane.mjs";
 import { BrowserWindow, session } from "electron";
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { join } from "node:path";
 import { allowed, collect, isPortal, loginUrl } from "./collect.mjs";
-import { courseForm, mapForm } from "./form.mjs";
+import { courseForm } from "./form.mjs";
 
 const loginPage = (url) => {
   try {
@@ -21,7 +22,9 @@ const editing = (url) =>
   /^\/student\/glxk\/xqxk\/xqxk_kclist\.aspx$/i.test(new URL(url).pathname);
 const overview = (url) =>
   isPortal(url) &&
-  /^\/student\/jscp\/TeaList\.aspx$/i.test(new URL(url).pathname);
+  /^\/student\/(?:jscp\/TeaList|glxk\/xqxk\/xqxk_cszt)\.aspx$/i.test(
+    new URL(url).pathname,
+  );
 const inspect = async (frame, args = { op: "inspect" }) =>
   frame.executeJavaScript(
     "(" + courseForm.toString() + ")(" + JSON.stringify(args) + ")",
@@ -71,6 +74,8 @@ export class Portal {
     }
     this.cancel();
     this.quick = quick;
+    this.imageFailures = 0;
+    this.rejectedImage = false;
     this.feedback = null;
     this.candidate = null;
     this.overviewTerm = "";
@@ -128,7 +133,29 @@ export class Portal {
       e.sender === wc &&
       e.senderFrame === wc.mainFrame &&
       loginPage(e.senderFrame.url);
-    wc.ipc.on("campus:login", (e, method, id) => {
+    wc.ipc.handle("campus:remembered", async (e) => {
+      const session = this.quick;
+      if (
+        !trusted(e) ||
+        !session?.remember ||
+        this.verified ||
+        !this.account.number ||
+        this.finished
+      )
+        return "";
+      try {
+        const value = await session.passwords.restore(this.account);
+        return this.quick === session &&
+          session.remember &&
+          trusted(e) &&
+          !this.verified
+          ? value
+          : "";
+      } catch {
+        return "";
+      }
+    });
+    wc.ipc.on("campus:login", (e, method, id, password) => {
       if (!this.quick || !trusted(e)) {
         e.returnValue = null;
         return;
@@ -137,7 +164,15 @@ export class Portal {
         e.returnValue = {
           light: this.quick.light,
           number: this.account.number || "",
+          prefill: this.candidate || this.account.prefill || "",
+          manual: this.imageFailures >= 3,
+          rejected: this.rejectedImage,
+          remember: this.quick.remember,
         };
+        return;
+      }
+      if (method === "unreadable") {
+        e.returnValue = ++this.imageFailures;
         return;
       }
       if (
@@ -152,11 +187,17 @@ export class Portal {
         e.returnValue = "请切换到对应账号";
         return;
       }
-      if (this.quick.taken.includes(id)) {
-        e.returnValue = "学号已绑定其他账号，请在账号管理中切换。";
+      if (this.quick.taken(id)) {
+        e.returnValue = "该学号正在其他账号中使用，请核对后再登录。";
         return;
       }
       if (method === "submit") {
+        delete this.quick.pendingPassword;
+        if (this.quick.remember && this.quick.passwords?.enabled && password) {
+          this.quick.pendingPassword = this.quick.passwords
+            .seal(this.account.id, id, password)
+            .catch(() => null);
+        }
         this.candidate = id;
         this.verified = true;
         w.hide();
@@ -166,11 +207,17 @@ export class Portal {
     });
     wc.ipc.on("campus:display", (e, type) => {
       if (!this.quick || !trusted(e)) return;
-      if (type === "login") {
+      if (type === "login" || type === "manual-code") {
         this.verified = false;
-        w.show();
-        this.send("quickLogin");
-      } else if (type === "cancel") this.send("quickClose");
+        this.send("quickLogin", {
+          manual: type === "manual-code",
+          canRemember: !!this.quick.passwords?.enabled,
+          remember: !!this.quick.remember,
+        });
+        w.show(!this.quick.parallel);
+      } else if (type === "image-error")
+        this.send("error", "学校的验证图片未加载，请检查网络后重新登录。");
+      else if (type === "cancel") this.send("quickClose");
       else if (type === "unsupported")
         this.send("error", "学校登录表单发生变化，请改用手动同步。");
     });
@@ -273,17 +320,43 @@ export class Portal {
     const path = new URL(frame.url).pathname;
     if (this.finished) return;
     if (this.quick && main && /\/logincheck\.asp$/i.test(path)) {
+      const quick = this.quick;
       const rejected = await frame
         .executeJavaScript(
           `(()=>{
           const t=document.body.innerText
-          if(/验证码.{0,10}(错|失效|不正确|过期)/.test(t))return "验证码已失效或有误，请换一题后登录。"
-          if(/(密码|学号|用户|帐号|账号|登录).{0,14}(错误|不存在|失败|不正确|锁定)/.test(t))return "学校未接受本次登录，请核对学号、密码和验证码。"
+          if(/(密码|学号|用户|帐号|账号).{0,14}(错误|不存在|失败|不正确|锁定)/.test(t))return "credentials"
+          if(/验证码.{0,10}(错|失效|不正确|过期)/.test(t))return "image"
+          if(/登录.{0,14}(错误|失败|锁定)/.test(t))return "credentials"
           return ""
         })()`,
         )
         .catch(() => "");
-      if (rejected) this.send("error", rejected);
+      if (
+        !rejected ||
+        this.quick !== quick ||
+        frame.detached ||
+        new URL(frame.url).pathname !== path
+      )
+        return;
+      const pane = [...this.windows].find(
+        (w) => !w.isDestroyed() && w.webContents.mainFrame === frame,
+      );
+      if (!pane) return;
+      this.verified = false;
+      delete this.quick.pendingPassword;
+      if (rejected === "image") {
+        this.imageFailures++;
+        this.rejectedImage = true;
+        // A new form is safe to load. Never retain the password or retry a POST.
+        this.send("quickStep", "上次验证未通过，正在重新加载登录表单…");
+        try {
+          await pane.loadURL(loginUrl);
+        } catch {
+          if (this.quick === quick)
+            this.send("error", "无法重新打开学校登录页，请检查网络后重试。");
+        }
+      } else this.send("error", "学校未接受本次登录，请核对学号和密码后重试。");
       return;
     }
     if (main && /^\/home\/index\/?$/i.test(path) && this.edit) {
@@ -331,6 +404,7 @@ export class Portal {
     this.link = null;
   }
   cancel() {
+    this.resultSource = null;
     this.invalidate();
     this.controller?.abort();
     const previous = [...this.windows];
@@ -378,7 +452,36 @@ export class Portal {
           if (this.quick && this.overviewTerm)
             result.data.term = this.overviewTerm;
           if (edit && this.edit) {
-            const mapped = mapForm(snapshot, result.data.courses);
+            const mapped = await this.engine.run("domain", {
+              method: "map_form",
+              args: {
+                snapshot,
+                records: result.data.courses.map(
+                  ({
+                    course_name,
+                    course_type,
+                    teacher,
+                    hours,
+                    credit,
+                    time_info,
+                    notes,
+                    kcdm,
+                  }) => ({
+                    course_name,
+                    course_type,
+                    teacher,
+                    hours,
+                    credit,
+                    time_info,
+                    notes,
+                    kcdm,
+                  }),
+                ),
+                bind: true,
+                term: result.data.term,
+                overview: this.overviewTerm,
+              },
+            });
             if (!mapped)
               throw Error("教务表格与教学班未能逐行匹配，已停止连接。");
             if (
@@ -397,12 +500,7 @@ export class Portal {
               throw Error("无法核实两类积分额度，已停用提交。");
             if (!this.verified)
               throw Error("无法核对教务账号，请在账号管理绑定学号后重新连接。");
-            const term = (snapshot.info + "\n" + this.overviewTerm).match(
-              /(\d{4})[-–—](\d{4})学年第?0?([一二三123])学期/,
-            );
-            if (term)
-              result.data.term =
-                term[1] + "–" + term[2] + " 学年 · 第" + term[3] + "学期";
+            if (mapped.rules.term) result.data.term = mapped.rules.term;
             const expected = JSON.stringify(snapshot);
             if (expected !== JSON.stringify(await inspect(frame)))
               throw Error("同步期间选课页面发生变化，请重新读取。");
@@ -415,20 +513,6 @@ export class Portal {
               routingId: frame.routingId,
               processId: frame.processId,
             };
-            mapped.rules.original = snapshot.rows.map((r, i) => [
-              r.key,
-              r.checked,
-              r.score,
-              r.selected,
-              result.data.courses[i].kcdm,
-            ]);
-            mapped.rules.term = result.data.term || "";
-            const rounds = new Set(
-              [...snapshot.info.matchAll(/第([一二12])轮/g)].map((m) =>
-                ["一", "1"].includes(m[1]) ? 1 : 2,
-              ),
-            );
-            if (rounds.size === 1) mapped.rules.round = [...rounds][0];
             result.edit = mapped;
           }
           return result;
@@ -477,6 +561,71 @@ export class Portal {
     this.ticket = { nonce, link, until: Date.now() + 90000, picks: bid.picks };
     return nonce;
   }
+  async readResult(id, account) {
+    const source = this.resultSource;
+    if (
+      !source ||
+      source.id !== id ||
+      source.account !== account ||
+      !editing(source.base) ||
+      !this.session ||
+      source.wc.isDestroyed()
+    )
+      return null;
+    // Leave the actual response page intact. A separate GET never replays
+    // the submitted form, even if a dialog or a redirect interrupted it.
+    await delay(950);
+    for (
+      let i = 0;
+      i < 20 && !source.wc.isDestroyed() && source.wc.isLoading();
+      i++
+    )
+      await delay(150);
+    if (
+      this.resultSource !== source ||
+      source.wc.isDestroyed() ||
+      source.wc.isLoading()
+    )
+      return null;
+    const probe = new BrowserWindow({
+      show: false,
+      width: 1100,
+      height: 800,
+      webPreferences: {
+        session: this.session,
+        sandbox: true,
+        contextIsolation: true,
+        nodeIntegration: false,
+        disableDialogs: true,
+        backgroundThrottling: false,
+      },
+    });
+    const wc = probe.webContents;
+    wc.setWindowOpenHandler(() => ({ action: "deny" }));
+    for (const event of ["will-navigate", "will-redirect"])
+      wc.on(event, (e) => {
+        if (e.url !== source.base) e.preventDefault();
+      });
+    const timer = setTimeout(() => {
+      if (!probe.isDestroyed()) probe.destroy();
+    }, 8000);
+    try {
+      await probe.loadURL(source.base, {
+        extraHeaders: "Cache-Control: no-cache\n",
+      });
+      if (wc.getURL() !== source.base || this.resultSource !== source)
+        return null;
+      const current = await inspect(wc.mainFrame);
+      return this.resultSource === source && wc.getURL() === source.base
+        ? current
+        : null;
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+      if (!probe.isDestroyed()) probe.destroy();
+    }
+  }
   async submit(nonce, id, account, bid) {
     const ticket = this.ticket;
     this.ticket = null;
@@ -492,6 +641,7 @@ export class Portal {
     const link = await this.check(id, account);
     this.link = null;
     this.finished = true;
+    this.resultSource = { id, account, base: link.base, wc: link.wc };
     if (this.quick)
       this.feedback = [...this.windows].find((w) => w.webContents === link.wc);
     const active = this.quick ? null : BrowserWindow.fromWebContents(link.wc);

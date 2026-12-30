@@ -3,13 +3,8 @@ import { join, dirname, basename } from "node:path";
 import { copyFile, mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { atomic, optional } from "../library.mjs";
-import {
-  manifestCandidate,
-  newerVersion,
-  releaseUpdate,
-  repository,
-} from "./artifact.mjs";
+import { domain } from "../engine.mjs";
+import { policy, repository } from "./artifact.mjs";
 import { releaseMatrixURL, releaseAPI, updateSourceError } from "./source.mjs";
 import { downloadVerified } from "./download.mjs";
 const helper = "CourseDesk-Maintenance.exe";
@@ -19,7 +14,7 @@ const options = [
   ["github-api", releaseAPI],
 ];
 
-export async function checkVersion(current, fetcher, now = Date.now) {
+export async function checkVersion(current, fetcher, now = Date.now, engine) {
   const failures = [];
   for (const [source, url] of options) {
     try {
@@ -33,19 +28,7 @@ export async function checkVersion(current, fetcher, now = Date.now) {
       });
       if (!response.ok) throw await updateSourceError(response, source, now());
       const doc = await response.json();
-      if (source === "release-file") {
-        const entry = manifestCandidate(doc);
-        if (!entry) throw Error("没有适用于 Windows x64 的版本");
-        return {
-          source,
-          update: newerVersion(entry.version, current) ? entry : null,
-        };
-      }
-      if (!/^v\d+\.\d+\.\d+$/.test(doc.tag_name) || doc.draft || doc.prerelease)
-        throw Error("发布信息无效");
-      const update = releaseUpdate(doc, current);
-      if (!update && newerVersion(doc.tag_name.slice(1), current))
-        throw Error("发布文件不完整");
+      const update = await policy({ action: source, doc, current }, engine);
       return { source, update };
     } catch (error) {
       failures.push(error);
@@ -80,6 +63,7 @@ async function handoff(folder, version, digest) {
 export function createUpdateManager({
   profile,
   current,
+  engine,
   fetcher = fetch,
   now = Date.now,
   notify = () => {},
@@ -89,7 +73,8 @@ export function createUpdateManager({
     existsSync(join(dirname(process.execPath), helper)) &&
     existsSync(join(dirname(process.execPath), "payload-manifest.json")),
 }) {
-  const file = join(profile, "updates.json"),
+  const settingsFile = async (value) =>
+      domain(engine, "local_state", { root: profile, key: "updates", value }),
     cache = join(profile, "ota");
   let config = { auto: false, checkedAt: 0 },
     phase = "idle",
@@ -119,7 +104,7 @@ export function createUpdateManager({
     return state();
   };
   const persist = async () => {
-    await atomic(file, config);
+    await settingsFile(config);
   };
   const busy = () =>
     ["downloading", "paused", "verifying", "installing", "ready"].includes(
@@ -139,7 +124,7 @@ export function createUpdateManager({
       }).catch(() => {});
   };
   const init = async () => {
-    const saved = await optional(file, {}).catch(() => ({}));
+    const saved = await settingsFile().catch(() => ({}));
     config = {
       auto: saved.auto === true,
       checkedAt:
@@ -150,7 +135,10 @@ export function createUpdateManager({
     if (
       saved.checkedVersion === current &&
       saved.latest &&
-      newerVersion(saved.latest, current)
+      (await policy(
+        { action: "newer", version: saved.latest, current },
+        engine,
+      ))
     ) {
       entry = { version: saved.latest };
       phase = "available";
@@ -176,7 +164,12 @@ export function createUpdateManager({
     emit();
     checking = (async () => {
       try {
-        const { source, update } = await checkVersion(current, fetcher, now);
+        const { source, update } = await checkVersion(
+          current,
+          fetcher,
+          now,
+          engine,
+        );
         entry = update;
         config = {
           ...config,
@@ -205,6 +198,7 @@ export function createUpdateManager({
       folder = await mkdtemp(join(cache, "update-"));
       ready = await downloadVerified(candidate, folder, {
         fetcher,
+        engine,
         control: () => control,
         onProgress: (event) => {
           if (event.downloaded != null) downloaded = event.downloaded;

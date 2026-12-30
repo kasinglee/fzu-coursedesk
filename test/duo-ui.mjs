@@ -145,20 +145,70 @@ app
       for (const [half, width] of result.widths)
         assert.ok(Math.abs(width - result.wide / (half ? 2 : 1)) < 9);
       assert.equal(result.cut.length, 0);
+      assert.ok(
+        await run(`
+        const scroll=$('.timetable .scroll'), box=el=>el.getBoundingClientRect();
+        scroll.scrollTop=scroll.scrollHeight;
+        const clear=all('.last-period').every(el => box(el).bottom <= box($('.timetable')).bottom+1);
+        scroll.scrollTop=0;
+        return clear && all('.last-period').length>0 && !$('#statusline');
+      `),
+        "Night classes must remain readable without a floating dock",
+      );
     }
     try {
       await wait("$('.slot')");
+      const singleColor = await run(
+        "return getComputedStyle(all('.slot').find(card=>card.innerText.includes('软件工程'))).getPropertyValue('--tint')",
+      );
+      assert.equal(await run("return all('#views button').length"), 3);
       await act("accounts");
       await act("duo");
       await wait("$('.pair-grid')&&$('.week.now').dataset.id==='6'");
       await layout("duo");
+      assert.equal(
+        await run(
+          "return getComputedStyle(all('.pair-card').find(card=>card.innerText.includes('软件工程'))).getPropertyValue('--tint')",
+        ),
+        singleColor,
+      );
+      assert.ok(
+        await run(
+          "return new Set(all('.pair-card').map(c=>getComputedStyle(c).getPropertyValue('--tint'))).size>=5",
+        ),
+      );
+      await act("toggleBid");
+      await wait(
+        "$('.pair-grid')&&$('.bidlist')&&$('.edit-label').innerText.includes('左')",
+      );
+      await shot("planner-duo");
+      assert.ok(
+        await run(
+          "return $('.bidlist').offsetWidth>280&&$('#peer-panel .bidlist').offsetWidth>280&&$('.pair-grid').offsetWidth>750",
+        ),
+      );
+      await act("duoSwap");
+      await wait(
+        "$('.edit-label').innerText.includes('右')&&$('#account').innerText.includes('同学甲')",
+      );
+      await click('#peer-account[data-id="0"]');
+      await wait(
+        "$('.pair-grid')&&$('.edit-label').innerText.includes('左')&&$('#account').innerText.includes('同学乙')",
+      );
+      await click('#peer-account[data-id="1"]');
+      await wait(
+        "$('.pair-grid')&&$('.edit-label').innerText.includes('右')&&$('#account').innerText.includes('同学甲')",
+      );
+      await act("duoSwap");
+      await wait("$('.edit-label').innerText.includes('左')");
+      await act("toggleBid");
       assert.equal(
         await run("return all('.pair-card[data-owner=both]').length"),
         7,
       );
       assert.ok(
         await run(
-          "return all('.pair-card[data-owner=both]').every(c=>c.innerText.includes('同学甲')&&c.innerText.includes('同学乙'))",
+          "return all('.pair-card[data-owner=both]').every(c=>c.innerText.includes('同课')&&c.title.includes('同学甲')&&c.title.includes('同学乙'))",
         ),
       );
       assert.ok(
@@ -166,6 +216,25 @@ app
           "return all('.half').filter(c=>c.innerText.includes('体育')).length===2",
         ),
       );
+      assert.ok(
+        await run(`return all('.pair-card').every(card => {
+          const align = card.classList.contains('half') ? card.dataset.owner : 'center';
+          const room = card.querySelector('.slot-room');
+          return ['.slot-name', '.slot-teacher'].every(sel =>
+            getComputedStyle(card.querySelector(sel)).textAlign === align) &&
+            (!room || getComputedStyle(room).justifyContent ===
+              ({center:'center',right:'flex-end',left:'normal'})[align]);
+        })`),
+      );
+      for (const side of ["left", "right"]) {
+        assert.ok(
+          await run(`const owners = all('.pair-card[data-owner="${side}"] .owner').filter(el=>el.querySelector('span').offsetWidth);
+            return owners.length > 0 && owners.every(el => {
+              const x = sel => el.querySelector(sel).getBoundingClientRect().left;
+              return (x('i') < x('span')) === ${side === "left"};
+            });`),
+        );
+      }
       await click('.pair-card[data-owner="both"]');
       await wait("$('.duo-detail[open]')&&all('.duo-subject').length===2");
       await shot("duo-detail");
@@ -199,7 +268,7 @@ app
         ),
         2,
       );
-      await click('#views [data-id="board"]');
+      await click('#modes [data-act="single"]');
       await wait(
         "$('#account').innerText.includes('同学甲')&&$('.week.now').dataset.id==='6'&&!$('.is-duo')",
       );
@@ -207,7 +276,7 @@ app
         await run("return $('.top').scrollWidth>$('.top').clientWidth+1"),
         false,
       );
-      await click('#views [data-id="duo"]');
+      await click('#modes [data-id="duo"]');
       await wait("$('.pair-grid')");
       assert.deepEqual(errors, []);
       console.log(

@@ -135,9 +135,7 @@ app
       await click("#auto-check");
       await wait("!$('#auto-check').checked");
       await click('#modal [data-act="settings"]');
-      await js(
-        "$('#theme').value='light';$('#theme').dispatchEvent(new Event('change',{bubbles:true}))",
-      );
+      await click('#theme [data-id="light"]');
       await click('[data-act="close"]');
       win.setContentSize(1000, 630);
       await wait("document.documentElement.dataset.theme==='light'");

@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 #[derive(Serialize)]
 struct Lesson {
+    group: usize,
     name: String,
     teacher: String,
     code: String,
@@ -100,6 +101,7 @@ impl Schedule {
             }
             for m in &catalog.meetings[i] {
                 schedule.lessons.push(Lesson {
+                    group: catalog.group_of[i],
                     name: c.course_name.clone(),
                     teacher: c.teacher.clone(),
                     code: c.kcdm.clone(),

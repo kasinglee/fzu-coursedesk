@@ -63,21 +63,53 @@ app
       ]);
       await sleep(90);
     }
-    async function enter() {
+    async function form(manual = false) {
       await wait("$('#modal.quick[open]')");
       let page;
       for (let i = 0; i < 90; i++) {
         page = loginContents();
         if (
           page &&
-          (await page.executeJavaScript(
-            "!!document.querySelector('#loginForm label')&&document.querySelector('#Verifycode').value==='22'",
-          ))
+          (await page
+            .executeJavaScript(
+              "!!document.querySelector('#loginForm label')&&!document.querySelector('#login_btn').disabled",
+            )
+            .catch(() => false))
         )
           break;
         await sleep(40);
       }
       assert.ok(page);
+      assert.equal(
+        await page.executeJavaScript(
+          "!!document.querySelector('#Verifycode').offsetHeight",
+        ),
+        manual,
+        JSON.stringify(opt),
+      );
+      assert.equal(
+        await page.executeJavaScript(
+          "document.querySelector('#Verifycode').value",
+        ),
+        manual ? "" : "22",
+      );
+      await wait(
+        manual
+          ? "$('#campus-frame.with-code')"
+          : "$('#campus-frame:not(.with-code)')",
+      );
+      const bottom = await page.executeJavaScript(
+        "document.querySelector('#login_btn').getBoundingClientRect().bottom",
+      );
+      const available = await execute("$('#campus-frame').clientHeight");
+      assert.ok(
+        bottom <= available,
+        `button bottom ${bottom}, frame height ${available}`,
+      );
+      return page;
+    }
+    async function enter() {
+      const page = await form();
       assert.equal(
         await page.executeJavaScript("typeof window.courses"),
         "undefined",
@@ -168,6 +200,8 @@ app
       await wait("$('#quick-retry')&&!$('#quick-retry').hidden");
       assert.equal((await index()).entries.length, 2);
       assert.equal(opt.logins, 4);
+      assert.match(await execute("$('#campus-frame').innerText"), /学号和密码/);
+      assert.ok(!(await execute("$('#campus-frame.with-code')")));
       opt.failed = false;
       opt.preview = true;
       await act("retryQuick");
@@ -178,9 +212,56 @@ app
       assert.equal((await index()).entries[0].source, "教务预览");
       assert.equal((await stored(first)).draft.scores[1], "79");
       assert.equal(opt.logins, 5);
+      opt.images = 0;
+      opt.unreadable = 2;
+      await act("sync");
+      await form();
+      assert.equal(opt.images, 3);
+      assert.equal(opt.logins, 5);
+      await click("#modal footer [data-act=close]");
+      await sleep(90);
+      opt.images = 0;
+      opt.unreadable = 3;
+      await act("sync");
+      const manual = await form(true);
+      await sleep(400);
+      assert.equal(opt.images, 3);
+      assert.equal(opt.logins, 5);
+      const pic = await manual.capturePage();
+      if (pic && !pic.isEmpty())
+        await writeFile(join(art, "quick-manual.png"), pic.toPNG());
+      await manual.executeJavaScript(
+        "document.querySelector('#yzm_pic').click()",
+      );
+      await sleep(300);
+      await form(true);
+      assert.equal(opt.images, 4);
+      assert.equal(opt.logins, 5);
+      await click("#modal footer [data-act=close]");
+      await sleep(90);
+      opt.offline = true;
+      await act("sync");
+      await wait("$('#quick-retry')&&!$('#quick-retry').hidden");
+      assert.match(await execute("$('#campus-frame').innerText"), /网络/);
+      assert.equal(opt.logins, 5);
+      opt.offline = false;
+      opt.badImage = true;
+      await act("retryQuick");
+      for (let n = 1; n <= 3; n++) {
+        await enter();
+        await sleep(220);
+        const next = await form(n === 3);
+        assert.equal(
+          await next.executeJavaScript(
+            "document.querySelector('#passWord').value",
+          ),
+          "",
+        );
+        assert.equal(opt.logins, 5 + n);
+      }
       await leave();
       console.log(
-        "Quick sync and restart passed: embedded sign-in, rapid close, material, latest term, preserved scores, stale class, failure and preview.",
+        "Quick sync and restart passed: embedded sign-in, rapid close, material, latest term, preserved scores, stale class, preview, three-image fallback, manual refresh and no credential replay.",
       );
     } finally {
       if (win && !win.isDestroyed()) win.destroy();

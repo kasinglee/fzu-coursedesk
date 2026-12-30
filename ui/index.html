@@ -13,6 +13,15 @@
     <link rel="stylesheet" href="duo.css" />
     <link rel="stylesheet" href="quick.css" />
     <link rel="stylesheet" href="updates.css" />
+    <link rel="stylesheet" href="planner.css" />
+    <link rel="stylesheet" href="sidebar.css" />
+    <link rel="stylesheet" href="accounts.css" />
+    <link rel="stylesheet" href="twins.css" />
+    <link rel="stylesheet" href="paired-layout.css" />
+    <link rel="stylesheet" href="motion.css" />
+    <link rel="stylesheet" href="planning.css" />
+    <link rel="stylesheet" href="results.css" />
+    <link rel="stylesheet" href="picker.css" />
   </head>
   <body>
     <div class="shell">
@@ -29,23 +38,24 @@
             data-icon="settings"
           ></button>
         </header>
-        <button
-          id="account"
-          class="row"
-          data-act="accounts"
-          title="切换账号"
-        ></button>
-        <button data-act="history" class="term row" title="切换课程数据">
-          <span data-icon="layers"></span
-          ><span id="term" class="cut">课程数据</span
-          ><span class="right" data-icon="down"></span>
-        </button>
+        <div class="profile-group">
+          <button
+            id="account"
+            class="row"
+            data-act="accounts"
+            title="切换账号"
+          ></button>
+          <button data-act="history" class="term row" title="切换课程数据">
+            <span data-icon="layers"></span
+            ><span id="term" class="cut">课程数据</span
+            ><span class="right" data-icon="down"></span>
+          </button>
+        </div>
         <div class="source row">
           <button class="primary" data-act="sync">
             <span data-icon="cloud"></span>同步选课</button
           ><button data-act="import"><span data-icon="open"></span>导入</button>
         </div>
-        <div class="rule"></div>
         <label class="search row"
           ><span data-icon="search"></span
           ><input
@@ -56,6 +66,7 @@
             aria-label="搜索课程、教师或教室"
           /><kbd>Ctrl K</kbd></label
         >
+        <div id="editor" hidden></div>
         <nav id="filters" class="segments"></nav>
         <div id="list" class="scroll"></div>
         <footer id="bottom"></footer>
@@ -69,6 +80,7 @@
             ><small class="muted" data-version></small>
           </div>
           <nav id="views" class="row"></nav>
+          <div class="row" id="modes"></div>
           <div class="right row duo-only duo-menu">
             <button data-act="accounts">
               <span data-icon="user"></span>账号管理
@@ -91,8 +103,25 @@
         <section id="content" class="grow">
           <div class="center">正在载入课程…</div>
         </section>
-        <div id="statusline" class="row"></div>
       </main>
+      <aside id="peer-panel" hidden>
+        <button
+          id="peer-account"
+          class="row"
+          data-act="editFor"
+          title="设为当前账号"
+        ></button>
+        <label class="search row"
+          ><span data-icon="search"></span
+          ><input
+            id="peer-search"
+            type="search"
+            autocomplete="off"
+            placeholder="搜索课程、教师或教室"
+            aria-label="搜索另一侧的课程"
+        /></label>
+        <div id="peer-editor"></div>
+      </aside>
     </div>
     <dialog id="modal"></dialog>
     <div id="toast" role="status" aria-live="polite" hidden></div>

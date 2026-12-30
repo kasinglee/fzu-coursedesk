@@ -15,10 +15,10 @@ import electron from "electron";
 
 const root = join(import.meta.dirname, "..");
 const pkg = JSON.parse(await readFile(join(root, "package.json"), "utf8"));
-const minor = pkg.version.split(".").slice(0, 2).join(".");
+const release = pkg.version;
 const out = process.argv.includes("--for-setup")
   ? join(root, "build", "payload-" + pkg.version + "-" + process.argv.at(-1))
-  : join(root, "release", pkg.productName + " " + minor);
+  : join(root, "release", pkg.productName + " " + release);
 if (
   process.argv.includes("--for-setup") &&
   (!/^[0-9a-f-]{36}$/.test(process.argv.at(-1)) || existsSync(out))

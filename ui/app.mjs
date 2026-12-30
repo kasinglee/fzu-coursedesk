@@ -1,5 +1,10 @@
 import { $, icon, searchText, toast } from "./common.mjs";
+import { bindPickers } from "./picker.mjs";
 import { draw, sidebar } from "./views.mjs";
+import {
+  syncDialog as courseSyncDialog,
+  followChange,
+} from "./course-sync.mjs";
 import { duoActions } from "./duo.mjs";
 import {
   show,
@@ -15,8 +20,6 @@ import {
 } from "./dialogs.mjs";
 
 import {
-  accountList,
-  editAccount,
   connection,
   refreshCounters,
   issueList,
@@ -24,11 +27,18 @@ import {
   summary,
 } from "./bid.mjs";
 import { quickControls } from "./quick.mjs";
+import { dualSync } from "./dual-sync.mjs";
+import { showResults } from "./results.mjs";
+import { peerControls } from "./peer.mjs";
+import { bindBidPanel } from "./bid-panel.mjs";
+import { accountControls } from "./accounts.mjs";
 import { updatePanel } from "./updates.mjs";
 const api = window.courses;
 const identity = () => ({ account: s.account.id, id: s.current });
 let reading = false,
-  submitting = false;
+  submitting = false,
+  actionsRunning = 0,
+  reviewTimer;
 const s = {
   view: "board",
   filter: "all",
@@ -72,14 +82,15 @@ function reset(view) {
       type: "",
       scope: "all",
       nonce: null,
-      view:
+      view: "board",
+      lastPlanner: "board",
+      bidding: !!(
         view.connected ||
         view.rules?.live ||
         view.rules?.preview ||
         (view.current &&
           localStorage.getItem("last-bid-" + view.account?.id) === view.current)
-          ? "bid"
-          : "board",
+      ),
       expanded: new Set(),
     },
   );
@@ -113,7 +124,7 @@ function saveStatus() {
       ? "保存失败，请重试"
       : toSave
         ? "正在保存…"
-        : s.view === "bid"
+        : s.bidding
           ? "预选已自动保存到本机"
           : "本地方案已自动保存";
 }
@@ -128,26 +139,97 @@ window.flushDraft = async () => {
   }
   return true;
 };
-function update(fn, soft = false) {
+function update(fn, soft = false, owner = s) {
   toSave++;
   saveStatus();
   saves = saves
     .then(async () => {
       const opts = fn();
       if (!opts) return;
+      const selectionChanged = !!(opts.selected || opts.gesture);
+      const before = new Set(owner.plan.selected);
       const result = await api.change({
-        ...identity(),
-        week: s.plan.week,
-        selected: [...s.chosen],
+        id: owner.current,
+        account: owner.account.id,
+        peer: owner !== s,
+        revision: owner.revision,
+        week: owner.plan.week,
+        selected: [...owner.chosen],
         ...opts,
       });
       saveFailed = false;
+      owner.revision = result.revision;
+      if (selectionChanged && s.courseLink) {
+        const copy = await followChange(s, owner, before).catch((e) => {
+          s.courseLink = null;
+          toast("实时同步已停止 · " + e.message, true);
+        });
+        if (copy) {
+          const { target, selected, count, details } = copy;
+          try {
+            if (count) {
+              const changed = await api.change({
+                id: target.current,
+                account: target.account.id,
+                peer: target !== s,
+                revision: target.revision,
+                week: target.plan.week,
+                selected,
+              });
+              if (target === s) {
+                s.bid = changed.bid;
+                s.revision = changed.revision;
+                plan(changed.plan);
+              } else Object.assign(target, changed);
+              localStorage.setItem(
+                "last-bid-" + target.account.id,
+                target.current,
+              );
+            }
+            const skipped = details.filter(
+              (d) => !d.apply && d.status !== "已一致",
+            );
+            if (skipped.length)
+              toast(
+                "实时同步跳过 " +
+                  skipped
+                    .map((d) => d.row.name + "（" + d.status + "）")
+                    .join("、"),
+                true,
+              );
+            else if (count)
+              toast(
+                "已同步到 " +
+                  target.account.name +
+                  (target.plan.conflicts.length ? "，请检查课表冲突" : ""),
+              );
+          } catch (e) {
+            s.courseLink = null;
+            toast("实时同步已停止 · " + e.message, true);
+          }
+        }
+      }
+      if (owner !== s) {
+        const p = owner;
+        Object.assign(p, result, {
+          chosen: new Set(result.plan.selected),
+          clash: new Set(result.plan.conflicts.flatMap((c) => [c.a, c.b])),
+        });
+        Object.assign(p.source, result);
+        localStorage.setItem("last-bid-" + p.account.id, p.current);
+        if (selectionChanged) await actions.refreshDuo().catch(error);
+        else if (soft) refreshCounters(p, $("#peer-editor"));
+        else draw(s);
+        return;
+      }
       s.bid = result.bid;
-      if (s.view === "bid")
+      if (s.bidding)
         localStorage.setItem("last-bid-" + s.account.id, s.current);
       plan(result.plan);
-      if (soft && s.view === "bid") refreshCounters(s);
-      else draw(s, { weekOnly: !opts.selected });
+      if (selectionChanged && s.view === "duo" && s.duo) {
+        await actions.refreshDuo().catch(error);
+      } else if (soft && s.bidding) refreshCounters(s);
+      else draw(s, { weekOnly: !selectionChanged });
     })
     .catch((e) => {
       saveFailed = true;
@@ -166,26 +248,33 @@ function week(value) {
   );
 }
 async function pick(id, compare = false) {
-  await update(() => {
-    const group = s.catalog.rows[id].group;
-    const selected = [...s.chosen];
-    return {
-      selected: s.chosen.has(id)
-        ? selected.filter((i) => i !== id)
-        : [
-            ...selected.filter(
-              (i) => compare || s.catalog.rows[i].group !== group,
-            ),
-            id,
-          ],
-    };
-  });
+  await update(() => ({
+    gesture: { op: compare ? "compare" : "toggle", classId: id },
+  }));
   if (modal.open && modal.classList.contains("detail") && !$(".modal-error"))
     close();
 }
+let panelTransition;
+function animatePanel(change) {
+  if (
+    !document.startViewTransition ||
+    matchMedia("(prefers-reduced-motion: reduce)").matches
+  ) {
+    return change();
+  }
+  panelTransition?.skipTransition();
+  document.documentElement.classList.add("moving-editor");
+  const transition = (panelTransition = document.startViewTransition(change));
+  transition.finished.finally(() => {
+    if (transition !== panelTransition) return;
+    document.documentElement.classList.remove("moving-editor");
+    panelTransition = null;
+  });
+  return transition.updateCallbackDone;
+}
 function filter() {
   if (!s.catalog) return;
-  if (s.view === "board") sidebar(s);
+  if (s.view === "board" && !s.bidding) sidebar(s);
   else draw(s, { keep: false });
   $("#list").scrollTop = 0;
 }
@@ -204,7 +293,7 @@ function patchDraft(patch, soft = false) {
 }
 async function connect(resume = false) {
   if (!s.account?.number) {
-    editAccount(s, show, "bind");
+    actions.bindAccount();
     return;
   }
   connection(s, show, resume);
@@ -244,7 +333,7 @@ async function read() {
         : await api.read({ retain, details });
     if (view.connected) modal.classList.remove("sync");
     close();
-    reset(view);
+    await resetSynced(view);
     toast(
       `同步完成，共 ${s.catalog.rows.length} 个教学班${failed ? "，有 " + failed + " 个详情页未能读取" : ""}`,
       !!failed,
@@ -258,7 +347,8 @@ async function importFile() {
   const view = await api.import();
   if (view) {
     close();
-    reset(view);
+    if (s.view === "duo" && s.duo) await resetSynced(view);
+    else reset(view);
     toast("已导入 " + s.catalog.groups.length + " 门课程");
   }
 }
@@ -276,79 +366,159 @@ async function saveExport() {
     toast(`已导出 ${count} 个文件`);
   }
 }
+async function resetSynced(view) {
+  const pair =
+    s.view === "duo" && s.duo
+      ? s.duo.profiles.map((p) =>
+          p
+            ? {
+                account: p.account,
+                sheet: p.account === view.account.id ? view.current : p.sheet,
+              }
+            : null,
+        )
+      : null;
+  reset(view);
+  s.bidding = true;
+  if (pair) await actions.restoreDuo(pair);
+  else draw(s, { keep: false });
+}
 const quick = quickControls(
   s,
   show,
   close,
   draw,
-  reset,
+  resetSynced,
   () => actions.review(),
   sync,
   error,
 );
-const software = updatePanel(show, settings, error);
+const software = updatePanel(show, () => settings(s), error);
+const duo = duoActions(s, show, close, draw, reset);
+const parallel = dualSync(
+  s,
+  show,
+  async (view, sides, account) => {
+    const bidding = s.bidding;
+    if (account === s.account.id) reset(view);
+    else
+      Object.assign(s, {
+        accounts: view.accounts,
+        account: view.account,
+        connections: view.connections,
+        savedPasswords: view.savedPasswords,
+      });
+    s.bidding = bidding;
+    await duo.restoreDuo(sides);
+  },
+  error,
+);
 const actions = {
+  ...parallel.actions,
+  courseSync: () =>
+    courseSyncDialog(
+      s,
+      show,
+      close,
+      async (target, selected) => {
+        const owner =
+          target === s
+            ? s
+            : {
+                ...target,
+                source: target,
+                chosen: new Set(target.plan.selected),
+              };
+        await update(() => ({ selected }), false, owner);
+        return !saveFailed;
+      },
+      draw,
+    ),
   ...software.actions,
   ...quick.actions,
-  ...duoActions(s, show, close, draw, reset),
-  accounts: () => accountList(s, show),
-  editAccount: () => editAccount(s, show, "edit"),
-  addAccount: () => editAccount(s, show, "new"),
-  saveAccount: async () => {
-    const mode = s.accountMode;
-    if (mode === "bind" && !$("#student").value.trim())
-      throw Error("请输入用于登录教务系统的学号。");
-    const view = await api.account({
-      id: mode === "new" ? null : s.account.id,
-      name: $("#nickname").value,
-      number: $("#student").value,
-    });
-    reset(view);
-    if (mode === "bind") {
-      s.view = "bid";
-      draw(s);
-      await connect();
-    } else close();
-  },
-  switchAccount: async (i) => {
-    const id = s.accounts[+i].id;
-    if (id !== s.account.id) reset(await api.switchAccount(id));
-    else if (s.view === "duo") {
+  ...duo,
+  ...accountControls(s, show, close, draw, reset, {
+    sync: quick.actions.sync,
+    connect,
+    restoreDuo: duo.restoreDuo,
+    leaveLogin: quick.leaveLogin,
+  }),
+  single: () => {
+    if (s.view === "board") return;
+    return animatePanel(() => {
       s.view = "board";
+      s.duoRequest = null;
       draw(s, { keep: false });
+    });
+  },
+  duo: () => (s.view === "duo" ? duo.duo() : animatePanel(duo.duo)),
+  soloAccount: async (id) => {
+    if (s.account.id === id) return;
+    const editing = s.bidding;
+    const data = await api.switchAccount(id);
+    reset(data);
+    s.bidding = editing;
+    draw(s, { keep: false });
+  },
+  materialDefault: async (value) => {
+    const field = $("#material-default");
+    if (field) field.disabled = true;
+    try {
+      Object.assign(s, await api.setMaterialDefault(value));
+      s.nonce = null;
+      if (s.view === "duo" && s.duo) await actions.refreshDuo();
+      else draw(s);
+    } catch (e) {
+      if (modal.open && modal.classList.contains("settings"))
+        software.settings();
+      throw e;
+    } finally {
+      if (field) field.disabled = false;
     }
-    close();
   },
-  choose: (id) => {
-    const c = s.catalog.rows[+id];
-    if (s.chosen.has(+id) && s.bid.groups[c.group].chosen.length === 1) return;
-    return update(() => ({
-      selected: [
-        ...[...s.chosen].filter((i) => s.catalog.rows[i].group !== c.group),
-        +id,
-      ],
-    }));
+  railLayout: (mode) => {
+    if (!["standard", "mirror"].includes(mode)) return;
+    localStorage.setItem("rail-layout", mode);
+    document.documentElement.dataset.railLayout = mode;
+    for (const el of document.querySelectorAll("#rail-layout button"))
+      el.setAttribute("aria-pressed", String(el.dataset.id === mode));
   },
-  unpick: (g) =>
-    update(() => ({
-      selected: [...s.chosen].filter((i) => s.catalog.rows[i].group !== +g),
-    })),
-  expand: (g) => {
-    s.expanded.has(+g) ? s.expanded.delete(+g) : s.expanded.add(+g);
-    draw(s);
+  appearance: (mode) => {
+    if (!["dark", "light", "system"].includes(mode)) return;
+    localStorage.setItem("theme", mode);
+    theme();
+    for (const el of document.querySelectorAll("#theme button"))
+      el.setAttribute("aria-pressed", String(el.dataset.id === mode));
   },
-  unfold: () => {
-    const displayed = [...document.querySelectorAll(".bidgroup")].map(
-      (el) => +el.dataset.g,
-    );
-    const all = displayed.every((g) => s.expanded.has(g));
-    for (const g of displayed) all ? s.expanded.delete(g) : s.expanded.add(g);
-    draw(s, { keep: false });
+  openRail: async (side) => {
+    if (!s.bidding) await actions.toggleBid();
+    const field =
+      s.view === "duo" && s.duo?.profiles[+side]?.account !== s.account.id
+        ? $("#peer-search")
+        : search;
+    if (field && !field.disabled) field.focus({ preventScroll: true });
   },
-  scope: (k) => {
-    s.scope = k;
-    draw(s, { keep: false });
+  toggleBid: () => {
+    s.bidding = !s.bidding;
+    s.filter = "all";
+    s.scope = "all";
+    if (s.current) {
+      const key = "last-bid-" + s.account.id;
+      if (s.bidding) localStorage.setItem(key, s.current);
+      else localStorage.removeItem(key);
+    }
+    return animatePanel(() => draw(s));
   },
+  pointGroup: (g) => {
+    s.bidding = true;
+    actions.problem(g);
+  },
+  ...bindBidPanel(
+    $("#editor"),
+    () => s,
+    update,
+    (p, keep) => draw(p, { keep }),
+  ),
   issues: () => issueList(s, show),
   problem: (g) => {
     close();
@@ -390,6 +560,13 @@ const actions = {
     if (s.connected) s.nonce = await api.review(identity());
     summary(s, show, s.nonce);
   },
+  results: () => showResults(s, show),
+  schoolOriginal: () => quick.result(s.reply),
+  checkAgain: async () => {
+    if (modal.classList.contains("after-submit"))
+      await api.cancel({ account: s.account.id });
+    return quick.open(false, true);
+  },
   submit: async () => {
     if (
       submitting ||
@@ -403,13 +580,16 @@ const actions = {
     submitting = true;
     s.nonce = null;
     $("#send-bid").disabled = true;
+    $("#send-bid").textContent = "正在提交并核对…";
     try {
       const result = await api.submit({ ...identity(), nonce });
+      delete s.connections[s.account.id];
       s.connected = false;
       if (result.sync) s.sync = result.sync;
       draw(s);
-      if (result.embedded) {
-        quick.result(result);
+      if (!result.blocked) {
+        s.reply = result;
+        showResults(s, show, result);
         return;
       }
       show(
@@ -454,8 +634,11 @@ const actions = {
     filter();
   },
   view: (view) => {
-    if (view === "duo") return s.view !== "duo" ? actions.duo() : undefined;
+    if (view === "board" && s.view === "duo") return;
     s.duoRequest = null;
+    if (s.view === "board" || s.view === "duo") s.lastPlanner = s.view;
+    if (view === "board" && s.lastPlanner === "duo" && s.duo)
+      return actions.restoreDuo();
     s.view = view;
     s.type = "";
     draw(s, { keep: false });
@@ -471,11 +654,7 @@ const actions = {
   },
   all: () => {
     if (s.plan.count !== s.catalog.groups.length) {
-      return update(() => ({
-        selected: s.catalog.groups.map(
-          (g) => g.ids.find((id) => s.chosen.has(id)) ?? g.ids[0],
-        ),
-      }));
+      return update(() => ({ gesture: { op: "all" } }));
     }
     show(
       "confirm",
@@ -488,18 +667,91 @@ const actions = {
   },
   clear: () => {
     close();
-    return update(() => ({ selected: [] }));
+    return update(() => ({ gesture: { op: "clear" } }));
   },
 };
-async function act(name, id) {
+const peerAction = peerControls(s, actions, update);
+async function act(name, id, peer = false) {
+  actionsRunning++;
   try {
     if (name !== "close") await saves;
-    await actions[name]?.(id);
+    if (peer) await peerAction(name, id);
+    else await actions[name]?.(id);
   } catch (e) {
     error(e);
+  } finally {
+    actionsRunning--;
   }
 }
+
+// The main process serializes project writes with the app's save queue.
+// Refuse a handoff while there are still edits queued in this renderer.
+window.beginCourseTool = () => {
+  if (
+    !s.account ||
+    toSave ||
+    saveFailed ||
+    actionsRunning ||
+    reading ||
+    submitting ||
+    modal.open ||
+    document.body.inert
+  )
+    return false;
+  document.body.inert = true;
+  return true;
+};
+function receiveTool({
+  kind,
+  view,
+  nonce,
+  until,
+  includeDetails,
+  changedAccount,
+}) {
+  document.body.inert = false;
+  if (!kind) return;
+  if (
+    kind === "reset" ||
+    s.account.id !== view.account.id ||
+    s.current !== view.current
+  ) {
+    reset(view);
+    return;
+  }
+  Object.assign(s, view);
+  plan(view.plan);
+  if (kind === "sync") {
+    quick.open().catch(error);
+    if ($("#include-details")) $("#include-details").checked = !!includeDetails;
+    return;
+  }
+  if (kind === "review") {
+    s.nonce = nonce;
+    summary(s, show, nonce);
+    clearTimeout(reviewTimer);
+    reviewTimer = setTimeout(
+      () => {
+        if (s.nonce !== nonce || !modal.open || !$("#send-bid")) return;
+        $("#send-bid").disabled = true;
+        $("#send-bid").textContent = "核对已过期";
+        error(Error("请返回修改并重新核对。"));
+      },
+      Math.max(0, until - Date.now()),
+    );
+    return;
+  }
+  if (s.view === "duo" && s.duo) actions.refreshDuo().catch(error);
+  else draw(s);
+  if (changedAccount)
+    toast(
+      `${s.accounts.find((a) => a.id === changedAccount)?.name || "当前账号"}的本地预选已更新`,
+    );
+}
 function init() {
+  bindPickers();
+  document.documentElement.dataset.railLayout =
+    localStorage.getItem("rail-layout") || "standard";
   theme();
   prefersLight.addEventListener("change", theme);
   for (const el of document.querySelectorAll("[data-icon]"))
@@ -513,40 +765,33 @@ function init() {
   });
   document.addEventListener("click", (e) => {
     const target = e.target.closest("[data-act]");
-    if (target && !target.disabled) act(target.dataset.act, target.dataset.id);
-  });
-  document.addEventListener("input", (e) => {
-    if (e.target.matches("[data-score]")) {
-      const g = e.target.dataset.score,
-        value = e.target.value;
-      patchDraft((d) => ({ scores: { ...d.scores, [g]: value } }), true);
-    }
+    if (target && !target.disabled)
+      act(
+        target.dataset.act,
+        target.dataset.id,
+        !!target.closest("#peer-editor") && target.dataset.act !== "editFor",
+      );
   });
   document.addEventListener("change", (e) => {
-    if (e.target.matches("[data-material]")) {
-      const g = e.target.dataset.material,
-        value = e.target.value;
-      patchDraft((d) => ({ materials: { ...d.materials, [g]: value } }), true);
-    }
     const el = e.target;
+    if (el.id === "material-default") {
+      act("materialDefault", el.value);
+      return;
+    }
+    if (el.matches("[data-single-account]")) {
+      act("soloAccount", el.value);
+      return;
+    }
     if (el.matches("[data-duo-side]")) {
       act("duoSelect", { side: +el.dataset.duoSide, id: el.value });
       return;
     }
     if (el.matches("[data-group]")) {
-      const group = +el.dataset.group,
-        checked = el.checked;
-      update(() => {
-        const selected = [...s.chosen].filter(
-          (id) => s.catalog.rows[id].group !== group,
-        );
-        if (checked) selected.push(+el.dataset.candidate);
-        return { selected };
-      });
-    }
-    if (el.id === "theme") {
-      localStorage.setItem("theme", el.value);
-      theme();
+      return update(() => ({
+        gesture: el.checked
+          ? { op: "choose", classId: +el.dataset.candidate }
+          : { op: "unpick", group: +el.dataset.group },
+      }));
     }
     if (el.id === "type") {
       s.type = el.value;
@@ -554,15 +799,20 @@ function init() {
     }
   });
   document.addEventListener("keydown", (e) => {
-    if (modal.open || e.isComposing) return;
+    if (modal.open || document.body.inert || e.isComposing) return;
     const key = e.key.toLowerCase();
-    if (s.view === "duo") {
+    if (key === "k" && e.ctrlKey && s.view === "board" && !s.bidding) {
+      e.preventDefault();
+      act("openRail", 0);
+      return;
+    }
+    if (s.view === "duo" && (!s.bidding || !e.ctrlKey)) {
       if (e.ctrlKey && ["k", "o", "e"].includes(key)) {
         e.preventDefault();
         if (key === "k") $("[data-duo-side]")?.focus();
       }
       if (
-        !e.target.closest("input,select") &&
+        !e.target.closest("input,.picker") &&
         ["ArrowLeft", "ArrowRight"].includes(e.key)
       ) {
         e.preventDefault();
@@ -581,7 +831,7 @@ function init() {
     } else if (
       s.catalog &&
       s.view === "board" &&
-      !e.target.closest("input,select") &&
+      !e.target.closest("input,.picker") &&
       ["ArrowLeft", "ArrowRight"].includes(e.key)
     ) {
       e.preventDefault();
@@ -595,6 +845,11 @@ function init() {
   });
   modal.addEventListener("close", () => {
     if (modal.open) return;
+    clearTimeout(reviewTimer);
+    if (modal.classList.contains("review") && s.nonce) {
+      api.dismissReview({ account: s.account.id, nonce: s.nonce }).catch(error);
+      s.nonce = null;
+    }
     if (
       modal.classList.contains("quick") ||
       modal.classList.contains("school-result")
@@ -602,7 +857,12 @@ function init() {
       quick.stop();
       api.cancel().catch(error);
     }
-    if (modal.classList.contains("sync")) api.cancel().catch(error);
+    if (
+      modal.classList.contains("sync") ||
+      modal.classList.contains("after-submit")
+    )
+      api.cancel({ account: s.account.id }).catch(error);
+    if (modal.classList.contains("pair-sync")) parallel.stop();
     modal.innerHTML = "";
   });
   modal.addEventListener("click", (e) => {
@@ -617,11 +877,24 @@ function init() {
         close();
     }
   });
-  api.onPortal((type, data) => {
+  api.onPortal((type, data, account, request) => {
+    if (type === "courseTool") {
+      receiveTool(data);
+      return;
+    }
     if (type === "updates") {
       software.receive(data);
       return;
     }
+    if (parallel.events(type, data, account, request)) return;
+    if (account && (type === "closed" || type === "expired")) {
+      const connected = !!s.connections?.[account];
+      if (connected) delete s.connections[account];
+      if (modal.open && modal.classList.contains("accounts"))
+        actions.accountList();
+      if (connected && account !== s.account?.id && s.view === "duo") draw(s);
+    }
+    if (account && account !== s.account?.id) return;
     if (quick.events(type, data)) return;
     if ((type === "expired" || type === "closed") && s.connected) {
       s.connected = false;

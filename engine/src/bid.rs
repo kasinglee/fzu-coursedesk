@@ -7,6 +7,7 @@ use std::collections::{HashMap, HashSet};
 #[serde(default, rename_all = "camelCase")]
 struct Rules {
     materials: HashMap<usize, Vec<String>>,
+    material_default: String,
     // None means the live page did not supply the corresponding cap.
     caps: [Option<u32>; 2],
     totals: [Option<u32>; 2],
@@ -61,9 +62,19 @@ impl Catalog {
         }).collect()
     }
     pub fn bid(&self, ids: Vec<usize>, draft: &Value, rules: &Value) -> Result<Value, String> {
+        let plan = self.plan(ids.clone(), 1)?;
+        self.bid_for_plan(ids, draft, rules, &plan)
+    }
+    pub fn bid_for_plan(
+        &self,
+        ids: Vec<usize>,
+        draft: &Value,
+        rules: &Value,
+        plan: &Value,
+    ) -> Result<Value, String> {
         let rules =
             serde_json::from_value::<Rules>(no_rules(rules)).map_err(|_| "教务规则格式不正确")?;
-        let draft =
+        let mut draft =
             serde_json::from_value::<Draft>(no_rules(draft)).map_err(|_| "分数或额度格式不正确")?;
         let valid = |group: &usize| *group < self.groups.len();
         if draft.scores.iter().any(|(g, x)| !valid(g) || x.len() > 14)
@@ -73,7 +84,6 @@ impl Catalog {
         {
             return Err("投分设置无效".into());
         }
-        let plan = self.plan(ids.clone(), 1)?;
         let selected = ids.iter().copied().collect::<HashSet<_>>();
         let mut estimated = [0u32; 2];
         let mut used = [0u64; 2];
@@ -122,6 +132,11 @@ impl Catalog {
             } else if rules.disabled.contains(&chosen[0]) && !rules.locked.contains(&chosen[0]) {
                 message = "该班目前不可投分"
             } else if !free {
+                // Only one eligible class is selected here. Preserve every
+                // existing non-empty score, including manually edited values.
+                if required && draft.scores.get(&g).is_none_or(String::is_empty) {
+                    draft.scores.insert(g, "1".to_string());
+                }
                 let raw = draft.scores.get(&g).map(String::as_str).unwrap_or("");
                 if raw.is_empty() {
                     message = "待投分"
@@ -143,16 +158,23 @@ impl Catalog {
                     message = "请输入正整数"
                 }
             }
-            let material = chosen
-                .first()
-                .filter(|i| rules.materials.contains_key(i))
-                .and_then(|_| draft.materials.get(&g));
-            if message.is_empty()
+            // A missing entry follows the device. Explicit choices, including
+            // "clear", stay in the draft. Never infer a supplier by index.
+            let options = chosen.first().and_then(|id| rules.materials.get(id));
+            let defaulted = chosen.len() == 1
                 && !locked
-                && let Some(id) = chosen.first()
-                && let Some(choices) = rules.materials.get(id)
-                && !material.is_some_and(|m| choices.contains(m))
-            {
+                && !rules.disabled.contains(&chosen[0])
+                && !draft.materials.contains_key(&g)
+                && !rules.material_default.is_empty()
+                && options.is_some_and(|list| list.contains(&rules.material_default));
+            let material = if defaulted {
+                Some(&rules.material_default)
+            } else {
+                draft.materials.get(&g).filter(|value| {
+                    !value.is_empty() && options.is_some_and(|list| list.contains(value))
+                })
+            };
+            if message.is_empty() && !locked && options.is_some() && material.is_none() {
                 message = "请选择教材获取方式";
             }
             if !message.is_empty() {
@@ -163,7 +185,7 @@ impl Catalog {
                     json!({"id":chosen[0],"material":material,"score":score,"pool":pool,"group":g}),
                 )
             }
-            entries.push(json!({"pool":pool,"chosen":chosen,"free":free,"locked":locked,"available":available,"issue":message,"score":score}))
+            entries.push(json!({"pool":pool,"chosen":chosen,"free":free,"locked":locked,"available":available,"issue":message,"score":score,"material":material,"materialDefaulted":defaulted}))
         }
         let pools=(0..2).map(|i|{
       let cap=rules.caps[i].or(draft.caps[i]).unwrap_or(estimated[i]);
@@ -172,9 +194,9 @@ impl Catalog {
       let label=if i==0{"必修"}else{"选修"};
       if remaining<0{errors.push(json!({"message":format!("{}超出 {} 分",label,-remaining)}))}
       for p in &picks{
-         if p["pool"]==i && p["score"].as_u64().is_some_and(|n|n>=total as u64){
+         if p["pool"]==i && p["score"].as_u64().is_some_and(|n|n > u64::from(total)){
            let g=p["group"].as_u64().unwrap() as usize;
-           let msg="单门投分须小于该类总分";
+           let msg = format!("单门投分不能超过{label}总分 {total} 分");
            entries[g]["issue"]=json!(msg);
            errors.push(json!({"group":g,"message":msg}));
          }
@@ -188,7 +210,7 @@ impl Catalog {
             errors.push(json!({"message":"请先处理上课时间冲突"}))
         }
         Ok(
-            json!({"warnings":self.candidate_warnings(&selected),"groups":entries,"pools":pools,"errors":errors,"picks":picks,"draft":draft,"pending":plan["pending"],"conflicts":plan["conflicts"]}),
+            json!({"materialDefault":rules.material_default,"warnings":self.candidate_warnings(&selected),"groups":entries,"pools":pools,"errors":errors,"picks":picks,"draft":draft,"pending":plan["pending"],"conflicts":plan["conflicts"]}),
         )
     }
 }

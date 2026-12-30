@@ -1,0 +1,107 @@
+/* Mirror component tracks on the physical right only. Keep text, numbers,
+   the category sequence, multi-line times and all native inputs left-to-right. */
+:root[data-rail-layout="mirror"] .twins [data-side="right"] {
+  :is(
+    #account,
+    #peer-account,
+    .bidhead,
+    .bidhead > .row,
+    .bidtools,
+    .bidfoot,
+    .search,
+    .material
+  ) {
+    flex-direction: row-reverse;
+  }
+  :is(#account, #peer-account, .bidhead, .bidtools, .bidfoot) > .right {
+    margin-left: 0;
+    margin-right: auto;
+  }
+  .search input,
+  .bidhead > .cut {
+    text-align: right;
+  }
+  .bidhead .connect-status {
+    margin-left: 0;
+    margin-right: 4px;
+    flex-direction: row-reverse;
+  }
+  .budget.optional {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  .bidrow {
+    grid-template-columns: auto minmax(0, 1fr) 18px;
+  }
+  .bidrow .course-caption {
+    grid-template-columns: 15px auto minmax(0, 1fr);
+  }
+  .course-caption .subject-tag {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: end;
+  }
+  .course-caption .info {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .course-caption svg {
+    grid-column: 1;
+    grid-row: 1;
+    transform: rotate(-180deg);
+  }
+  .expanded .course-caption svg {
+    transform: rotate(-270deg);
+  }
+  .bidrow .points {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .bidrow .fold {
+    grid-column: 2;
+    grid-row: 2;
+    text-align: right;
+    justify-content: flex-end;
+  }
+  .bidrow .course-toggle {
+    grid-column: 3;
+    grid-row: 2;
+  }
+  .course-status {
+    align-items: flex-end;
+    text-align: right;
+  }
+  .choose {
+    grid-template-columns: auto minmax(0, 1fr) 15px;
+    text-align: right;
+  }
+  .choose .radio {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .choose .teacher {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .choose .capacity {
+    grid-column: 1;
+    grid-row: 1;
+    padding-inline: 38px 0;
+  }
+  .choose .grow {
+    grid-column: 1/3;
+  }
+  .choice-time {
+    justify-content: flex-end;
+  }
+  .choice .flat {
+    left: 4px;
+    right: auto;
+  }
+  .choices .remove {
+    justify-self: end;
+  }
+  .material .picker {
+    margin: 0 6px 0 0;
+  }
+}

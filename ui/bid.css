@@ -71,7 +71,7 @@
   background: var(--on);
   box-shadow: 0 0 0 4px #65c98e12;
 }
-#budgets {
+.bid-budgets {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px;
@@ -143,173 +143,299 @@
   color: var(--accent);
   background: #4580fc21;
 }
+
 .bidlist {
-  border-radius: 13px 13px 0 0;
   overflow-anchor: none;
-  padding-right: 6px;
-  margin-right: -6px;
+  margin-right: -10px;
+  padding: 0 4px 12px 0;
+  scrollbar-gutter: stable;
 }
 .bidgroup {
-  border: 1px solid var(--line);
-  background: var(--board);
-  border-radius: 13px;
-  margin-bottom: 9px;
+  position: relative;
+  isolation: isolate;
   overflow: hidden;
+  box-shadow: inset 0 0 0 1px transparent;
+  transition:
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+.bidgroup.selected {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 21%, transparent);
+}
+.bidgroup.expanded {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tint) 43%, transparent);
+}
+.bidgroup.conflicting {
+  box-shadow: inset 0 0 0 1px
+    color-mix(in srgb, var(--negative) 54%, transparent);
 }
 .bidrow {
-  padding-right: 16px;
-  gap: 10px;
+  position: relative;
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 7px 10px;
+  align-items: center;
+  padding: 14px 15px;
 }
-.bidrow .fold {
-  padding: 13px 4px 13px 15px;
-  flex: 1;
-  border-radius: 0;
-  justify-content: flex-start;
-  border: 0;
-  background: none;
+.bidrow .course-caption {
+  grid-column: 1/-1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 15px;
+  gap: 7px;
+}
+.bidrow .subject-tag {
+  justify-self: start;
   white-space: normal;
-  text-align: left;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  font-size: 11px;
 }
-.fold:hover:enabled {
-  background: var(--hover);
-}
-.fold b {
-  font-size: 14px;
-}
-.fold .brief {
-  text-align: left;
-  font-size: 12.5px;
-  width: clamp(92px, 14vw, 216px);
-}
-.fold .info {
-  display: block;
+.bidrow .info {
   font-size: 11.5px;
-  line-height: 1.7;
-  margin-top: 3px;
+  color: var(--rail-muted);
+  white-space: nowrap;
 }
-.fold svg {
-  color: var(--muted);
+.bidrow .course-caption svg {
+  color: var(--rail-muted);
+  transition: transform 0.2s ease;
 }
-.bidrow .issue {
-  width: clamp(75px, 9vw, 140px);
-  text-align: right;
-  font-size: 12px;
+.expanded .course-caption svg {
+  transform: rotate(90deg);
+}
+.bidrow .course-toggle,
+.bidrow .points {
+  position: relative;
+  z-index: 1;
+}
+.bidrow .course-toggle {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border: 1.5px solid var(--faint);
+  padding: 0;
+  background: none;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.bidrow .course-toggle.picked {
+  background: var(--blue);
+  border-color: var(--blue);
+  color: white;
+}
+.bidrow .course-toggle:hover:enabled {
+  border-color: var(--accent);
+}
+.bidrow .course-toggle:disabled {
+  opacity: 0.65;
+}
+.bidrow .fold,
+.bidrow .fold:hover:enabled,
+.bidrow .fold:active:enabled {
+  border: 0;
+  padding: 0;
+  text-align: left;
+  justify-content: flex-start;
+  white-space: normal;
+  background: transparent;
+  border-radius: 10px;
+  transform: none;
+}
+.bidrow .fold:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+}
+.bidrow .fold b {
+  font-size: 14.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .bidrow .points {
-  justify-content: flex-end;
-  gap: 7px;
-  width: 91px;
-  flex: none;
-  color: var(--muted);
-  font-size: 12px;
+  gap: 4px;
+  min-height: 34px;
+  min-width: 66px;
+  padding: 0 9px 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font-size: 11.5px;
+  color: var(--rail-muted);
+  background: var(--well);
 }
-.score {
-  width: 66px;
+.points .score {
+  background: none;
+  border: none;
+  font-size: 15px;
   text-align: center;
-  padding: 6px 4px;
-  font-weight: 550;
-  color: var(--text);
-  background: var(--raised);
+  font-weight: 600;
+  width: 42px;
+  padding: 4px 0;
+  outline: none;
 }
-.score:disabled {
-  opacity: 0.45;
+.points .score:disabled {
+  opacity: 0.65;
+}
+.bidrow .points:has(input:disabled) {
+  background: color-mix(in srgb, var(--well) 54%, transparent);
+  pointer-events: none;
+}
+.bidrow .points:focus-within {
+  border-color: var(--accent);
+}
+.bidrow .points.no-bid {
+  min-width: 0;
+  background: transparent;
+  border: none;
+  pointer-events: none;
+  padding: 0;
+}
+.course-status {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  grid-column: 1/-1;
+  min-width: 0;
+  color: var(--rail-muted);
+  font-size: 12px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.course-status .issue {
+  align-self: flex-start;
+  text-align: left;
+  font-size: 11.5px;
+}
+.course-status:has(.issue:not(:empty)) .unselected,
+.course-status .issue:empty {
+  display: none;
+}
+.course-status .won {
+  color: var(--on);
+}
+.class-options {
+  overflow: hidden;
 }
 .choices {
-  padding: 0 13px 11px;
+  padding: 1px 10px 10px;
+  display: grid;
+  gap: 7px;
 }
 .choice {
   position: relative;
-  border-radius: 9px;
-  margin-bottom: 4px;
-  padding: 1px 4px 1px 0;
-  background: var(--hover);
+  min-width: 0;
   border: 1px solid transparent;
-  gap: 4px;
+  border-radius: 13px;
+  background: var(--hover);
 }
 .choice.picked {
-  background: #4580fc11;
-  border-color: #4580fc55;
+  background: color-mix(in srgb, var(--blue) 10%, transparent);
+  border-color: color-mix(in srgb, var(--blue) 42%, transparent);
 }
 .choice.conflicting {
   border-color: #d963665c;
   background: #d9636611;
 }
-.choose {
+.choice .choose {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  padding: 10px;
   border: none;
-  background: none;
-  padding: 11px 13px;
-  flex: 1;
-  text-align: left;
+  background: transparent;
+  border-radius: inherit;
+  grid-template-columns: 15px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px 8px;
   white-space: normal;
-  font-size: 12px;
-  gap: 12px;
-}
-.choose:disabled {
-  opacity: 0.7;
+  font-size: 11.5px;
+  text-align: left;
 }
 .choose .radio {
   width: 15px;
   height: 15px;
   border-radius: 50%;
   border: 1.5px solid var(--faint);
-  flex: none;
 }
 .picked .radio {
   border: 4px solid var(--blue);
   background: white;
 }
 .choose .teacher {
-  width: 20%;
-  overflow-wrap: anywhere;
+  min-width: 0;
   font-size: 13px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 .teacher small {
   display: block;
-  margin-top: 4px;
+}
+.choose .capacity {
+  grid-column: 3;
+  grid-row: 1;
+  padding-right: 38px;
+  color: var(--rail-muted);
+}
+.choose .grow {
+  grid-column: 2 / -1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 .choice-time {
-  display: grid;
-  grid-template-columns: 100px 105px 1fr;
-  line-height: 1.85;
+  display: flex;
+  gap: 0 9px;
+  line-height: 1.65;
+  flex-wrap: wrap;
 }
-.choice-time span,
-.capacity {
-  color: var(--muted);
+.choice-time + .choice-time {
+  margin-top: 4px;
+}
+.choice-time span:not(:first-child) {
+  color: var(--rail-muted);
 }
 .subnote {
   display: block;
-  font-size: 11px;
-  margin-top: 3px;
+  font-size: 11.5px;
+  margin-top: 5px;
+  line-height: 1.5;
   overflow-wrap: anywhere;
 }
 .possible {
   color: var(--negative);
-  font-size: 12px;
+}
+.choice .flat {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  font-size: 11.5px;
+  padding: 7px;
 }
 .remove {
   font-size: 12px;
   color: var(--muted);
+  justify-self: start;
 }
 .material {
-  margin: 0 14px 12px;
-  padding: 9px 14px;
-  color: var(--muted);
-  background: var(--hover);
-  border-radius: 8px;
+  margin: 0 14px 13px;
+  color: var(--rail-muted);
+  gap: 7px;
   font-size: 12px;
 }
-.material select {
-  margin-left: auto;
-  min-width: 216px;
+.material .picker {
+  flex: 1;
+  margin-left: 6px;
+  min-width: 0;
+  border-radius: 10px;
   color: var(--text);
-  padding: 5px 9px;
+  padding: 6px 9px;
+  font-size: 12px;
 }
 .bidfoot {
-  padding: 12px 0;
   border-top: 1px solid var(--line);
   font-size: 12px;
 }
-#issues:not(.danger) {
+.bidfoot .issues-button:not(.danger) {
   color: var(--on);
 }
 .issues .row-link {
@@ -345,24 +471,6 @@
   }
   #views button {
     font-size: 13px;
-  }
-  .choice-time {
-    grid-template-columns: 78px 80px auto;
-  }
-  .capacity {
-    display: none;
-  }
-  .choice .flat {
-    padding: 7px;
-  }
-  .bidrow .fold {
-    padding-left: 10px;
-  }
-  .bidrow .issue {
-    width: 80px;
-  }
-  .bidrow .brief {
-    width: 100px;
   }
 }
 @media (max-height: 770px) {

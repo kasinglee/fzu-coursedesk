@@ -71,14 +71,12 @@ body {
   display: none !important;
 }
 button,
-input,
-select {
+input {
   font: inherit;
   color: inherit;
   min-width: 0;
 }
-button,
-select {
+button {
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -127,8 +125,7 @@ button.primary:hover:enabled {
   color: white;
 }
 button:focus-visible,
-input:focus-visible,
-select:focus-visible {
+input:focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 1px;
 }
@@ -143,10 +140,6 @@ input[type="checkbox"] {
   height: 15px;
   flex: none;
   accent-color: var(--blue);
-}
-select {
-  background: var(--raised);
-  min-width: 132px;
 }
 svg {
   display: block;

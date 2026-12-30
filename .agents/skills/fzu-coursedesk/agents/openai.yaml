@@ -1,0 +1,10 @@
+interface:
+  display_name: "福大课表"
+  short_description: "查询福大课表和教师，管理账号与选课投分草稿，核对提交结果"
+  default_prompt: "使用 $fzu-coursedesk 查看当前账号保存的教学周课表和剩余投分。"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "fzu_coursedesk"
+      description: "本项目的福大课表桌面应用接口"
+      transport: "stdio"

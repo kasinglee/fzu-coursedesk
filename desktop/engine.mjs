@@ -1,10 +1,45 @@
-import { spawn } from "node:child_process";
+import { spawn, execFileSync } from "node:child_process";
 import { createInterface } from "node:readline";
 import { join } from "node:path";
 
+// Command-line packaging tools have no persistent app instance.
+export function domain(engine, method, args) {
+  if (engine) return engine.run("domain", { method, args });
+  const response = JSON.parse(
+    execFileSync(join(import.meta.dirname, "../native/course-engine.exe"), [], {
+      windowsHide: true,
+      encoding: "utf8",
+      input: JSON.stringify({ op: "domain", method, args }) + "\n",
+    }),
+  );
+  if (response.error) throw Error(response.error);
+  return response.result;
+}
 export class Engine {
   #child;
   #serial = 0;
+  #lane = 0;
+  slot = 0;
+  // Logical catalogues are independent, including temporary MCP reads. Only
+  // the application root owns a physical process and the stdout decoder.
+  fork() {
+    const slot = ++this.#lane;
+    let alive = true;
+    return {
+      slot,
+      fork: () => this.fork(),
+      run: (op, args = {}) =>
+        alive
+          ? this.run(op, { ...args, slot })
+          : Promise.reject(Error("课表会话已结束")),
+      close: () => {
+        if (alive) {
+          alive = false;
+          this.run("close_slot", { slot }).catch(() => {});
+        }
+      },
+    };
+  }
   #pending = new Map();
   constructor() {
     const child = (this.#child = spawn(
