@@ -27,6 +27,7 @@ internal static partial class Installer {
     public string product {get;set;}
     public string version {get;set;}
     public string arch {get;set;}
+    public string runtime {get;set;}
     public Dictionary<string,string> files {get;set;}
   }
   static Manifest ReadManifest(string folder) {
@@ -37,8 +38,10 @@ internal static partial class Installer {
     if (data == null || data.product!="fzu-coursedesk" || data.arch!="x64" ||
         !Version.TryParse(data.version, out v) || data.files==null ||
         !data.files.ContainsKey(Name+".exe") || !data.files.ContainsKey(Maintenance) ||
-        !data.files.ContainsKey("resources/app/native/course-engine.exe") ||
-        !data.files.ContainsKey("resources/app/desktop/main.mjs"))
+        (data.runtime=="webview2"
+          ? (!data.files.ContainsKey("WebView2Loader.dll") || !data.files.ContainsKey("Rust-Licenses.txt"))
+          : (data.runtime!=null || !data.files.ContainsKey("resources/app/native/course-engine.exe") ||
+             !data.files.ContainsKey("resources/app/desktop/main.mjs"))))
       throw new IOException("安装清单无效，请重新下载安装包。");
     return data;
   }

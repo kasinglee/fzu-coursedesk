@@ -1,0 +1,19 @@
+{
+  "productName": "福大课表",
+  "identifier": "cn.fzu.coursedesk.v2",
+  "build": {
+    "frontendDist": "../ui"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "capabilities": []
+    }
+  },
+  "bundle": {
+    "active": false,
+    "icon": [
+      "../ui/app.ico"
+    ]
+  }
+}

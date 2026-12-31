@@ -1,16 +1,16 @@
 # 福大课表
 
-适用于 Windows x64 的非官方福州大学课表与学期选课助手。支持按教学班比对课程、计算投分、提前查看冲突和双人课表。请只使用本人或已获授权的教务账号，并遵守学校规定。
+Windows x64 上的非官方福州大学课表与学期选课助手。支持双人排课、挑选教学班、积分预选、教材与授课资料查询。请只使用本人或已获授权的教务账号，并遵守学校规定。
 
-**[下载最新版 Windows 安装包](https://github.com/kasinglee/fzu-coursedesk/releases/latest)**　·　[版本记录](https://github.com/kasinglee/fzu-coursedesk/releases)
+**[下载福大课表 2.5.0 安装包](https://github.com/kasinglee/fzu-coursedesk/releases/download/v2.5.0/FZU-CourseDesk-2.5.0-windows-x64-Setup.exe)**　·　[最新版本和校验值](https://github.com/kasinglee/fzu-coursedesk/releases/latest)　·　[源码里程碑](https://github.com/kasinglee/fzu-coursedesk/tags)
 
 ## 安装与更新
 
-- 在发布页下载名称以 `-Setup.exe` 结尾的安装包，双击后选「安装福大课表」。安装包自带 Electron 和 Rust 引擎，无需安装 Node.js 或 Rust。默认安装到 `%LOCALAPPDATA%\Programs\FZU-CourseDesk\app`，创建开始菜单和桌面快捷方式。安装程序未签名，可比对同页的 `.sha256` 文件。
-- **本地覆盖安装是默认更新方式。** 运行新版本的 Setup.exe，点击「覆盖安装」。新文件通过校验后才替换原程序。使用安装器或 Windows「已安装的应用」卸载时保留本机账号和预选。
-- 在「设置 → 版本与更新 → 更新设置」可手动检查 GitHub Releases。自动检查在线更新（OTA）默认关闭。打开后在启动时检查，成功检查间隔至少 6 小时。安装版支持暂停、继续、取消和校验下载。点击「重启并安装」才会替换程序，更新后需重新登录教务。ZIP 和 `update-v2.json` 供软件使用，本地安装只需要 Setup.exe。
-
-- 从 2.0、2.1 或 2.2 免安装版迁移时，先退出旧版，再打开安装版。2.x 共用账号与草稿目录。旧版文件仍保留在原位置。
+- 本版采用 Tauri、WebView2 和 Rust。需要 Windows x64 和 [Microsoft Edge WebView2 运行时](https://developer.microsoft.com/microsoft-edge/webview2/)。使用桌面应用无需安装 Node.js 或 Rust。
+- **从 2.3 或 2.4 升级请下载 Setup.exe 手动覆盖安装。** 旧版更新程序无法识别新的程序目录结构。请先完成正在进行的操作，退出旧版再运行安装包。安装程序尚未签名，可用同页的 SHA-256 文件校验下载。
+- 账号、课表和本地预选继续使用原有 2.x 数据目录。首次使用新版本同步需重新登录。旧版保存的密码不能自动沿用，主题和侧栏偏好可能需要重新设置。
+- 程序安装到 `%LOCALAPPDATA%\Programs\FZU-CourseDesk\app`，提供开始菜单和桌面快捷方式。卸载保留账号、课表和预选。ZIP 和 `update-v2.json` 供更新程序使用。
+- 在「设置 → 版本与更新」中可以主动检查后续版本。自动检查默认关闭，打开后最多每 6 小时检查一次。下载后仍需确认安装。
 
 ## 选课课表
 
@@ -47,7 +47,7 @@
 - 选课规则参考[福大本轮学期选课通知](https://jwch.fzu.edu.cn/info/1036/14979.htm)。本版适配前两轮的学期积分选课。第三轮即选即中、其他类型的选课和退选请使用学校系统。
 - 每次正式连接按网页的必修、选修额度重新计算。若已有可修改的投分，当前可分配额度按「网页可用积分加本页可重新分配的原投分」计算，上限为该类总积分。锁定班级的分数不再加回。需要投分的课程须填写正整数。本地校验允许单门投满该类总分，同类所有课程的投分合计不能超过当前可分配额度。根据[本轮通知第四部分第 4 条](https://jwch.fzu.edu.cn/info/1036/14979.htm)，单门投分应低于总积分。投满时，提交确认页会提醒核对，实际结果以教务系统为准。
 - 检查会拦截已识别的时间冲突、必修漏选、多班同时入选、非法分数、超额和教材方式缺失。对未公布的时间、学校在服务器端校验的资格和名额，仍需以教务系统为准。
-- 首次打开 2.x 会将 1.x 的课程库复制到「我的账号」。没有旧库时尝试读取原工具 `course_scraper\course_notes\json` 下的 `courses_flat.json` 和同名 `_selection.json`。其他账号初始为空。两版分别保存，之后的修改互不影响。
+- 旧版平铺和合并的课程 JSON 可通过「导入」打开。
 
 ## 课表和资料
 
@@ -72,34 +72,30 @@ npm run mcp:install -- "D:\Projects\Example"
 - `prepare_submission` 核对本人的在线表单并生成有效期为 90 秒的核对编号。`submit_selection` 打开桌面确认窗口。只有用户点击确认后，应用才会提交并重新读取教务结果。通过 `get_results` 查看差异、待核对状态和已中选记录。
 - 双人投分栏共用同一个课程组件，左右换位时分数框始终靠近课表。点击课名可展开或收起班级，点击外侧圆点可预选或取消。开启系统的减少动态效果设置时关闭展开动画。
 
-## 2.4.0 后端与兼容性
-
-预选、投分、双人同步、教材、草稿恢复与回执比对共用常驻 Rust 引擎。多账号按独立会话隔离，沿用 2.x 的本地 JSON 文件。桌面与 MCP 通过同一命令层访问课程。Electron 负责窗口和教务浏览器、系统密码保护、更新网络传输及人工确认，项目 MCP 保留 Node SDK 与本机管道适配。
-
-升级前退出正在同步的教务会话。已保存的预选会保留，重启后应重新获取 MCP 草稿版本。遇到待核对的提交，先读取学校记录，避免重复提交。源码仓库中的 `docs/2.4.md` 记录差分测试、性能和复现步骤。
-
 ## 开发和验证
 
-程序结构参考本机的 Context Manager 和留痕。`desktop/main.mjs` 启动 Electron，`desktop/preload.cjs` 为本地界面提供限定的操作。`desktop/portal.mjs` 管理临时学校窗口，`desktop/form.mjs` 在页面内读取、复核和操作学校表单。`desktop/login.cjs` 在学校页面整理原有登录控件并读取当前的算式图片。`ui/` 使用原生 ES 模块和 CSS。`engine/` 是通过标准输入输出交换 JSON 的常驻 Rust 子进程，负责表格解析、双人课表的逐节合并和分栏、时间交集和候选班冲突检查、积分计算、固定字形识别和导出。
-
-开发环境为 Node.js 24、Rust stable Windows GNU 工具链和 MSYS2 MinGW64。进入本目录后运行以下命令。
+- `ui/` 是单人和双人模式共享的界面。Tauri 宿主位于 `src-tauri/`。Windows 教务浏览器按账号隔离，桌面与项目 MCP 都调用 `engine/` 中的 Rust 课程引擎。MCP 客户端沿用 Node SDK，确认提交仍由用户在本机完成。
+- `desktop/` 中的 Electron 适配层用于旧版对照和回归测试。新版复用登录控件与选课表格的 DOM 脚本。详见 [2.5 测试与性能](docs/2.5-preview.md)。
+- 开发环境为 Windows x64、Node.js 24、Rust stable Windows GNU 工具链、MSYS2 MinGW64 和 WebView2。以下命令从项目根目录执行。
 
 ```powershell
 npm ci
-npm test
-npm run smoke
 npm ci --prefix mcp --ignore-scripts
-npm run mcp:test
-npm run build
-npm run package:win
+npm run tauri:preview
+npm run tauri:test
+npm run tauri:visual
+npm run tauri:bench
 ```
 
-`npm start` 启动开发版。`npm test` 执行 Rust 与 Node 测试。如果本机没有旧工具数据，会跳过可选的旧版导入测试。`npm run smoke` 在独立临时目录用虚构课表和模拟页面测试账号、投分、提交和重启，不连接学校账号。`npm run mcp:test` 使用独立模拟账号检查所有 MCP 工具和桌面确认流程。`npm run build` 输出免安装目录。用 `--smoke-test` 启动打包后的程序可检查独立环境的示例课表。
+预览程序使用独立资料目录和示例账号，不连接教务系统。接口和教务测试使用虚构数据，未对真实教务执行操作。差分测试需在包含 `v2.4.0` 标签的 Git 克隆中运行。严格截图断言会报告渲染器造成的逐像素差异，详情见测试文档。
 
-## 打包与发布
+## 打包与版本
 
-`npm run package:win` 使用 Windows 自带 .NET Framework 编译器、PowerShell 和指定版本的 7zr 生成安装包。首次构建会从 7-Zip 官方仓库下载 7zr 并检查哈希，也可用 `COURSEDESK_7ZR` 指定已下载的同版本文件。构建结果在 `release/`。版本号需同时更新 `package.json`、`package-lock.json`、`engine/Cargo.toml` 和 `engine/Cargo.lock`。每次发布使用新版本号。
+```powershell
+npm run package:win
+npm run test:install
+```
 
-发布正式标签 `vX.Y.Z` 时将 Setup.exe、ZIP、两份对应的 SHA-256 校验文件和 `update-v2.json` 放在同一个 GitHub Release 中，标为最新版。开发分支或派生仓库请先修改 `desktop/updates/artifact.mjs` 和 `engine/src/update.rs` 中的仓库地址，再自行构建。更新器只接受该地址下匹配平台、文件名和版本的发布包。
+安装包和更新资产写入 `release/`。安装测试使用临时目录和独立注册表项。安装器使用 Windows 自带的 .NET Framework 编译器、PowerShell 和指定版本的 7zr，首次构建会从 7-Zip 官方仓库下载并校验工具。
 
-Windows 安装、下载校验和版本清单代码改编自 [Context Manager](https://github.com/Fandy-ust/codex-context-control)，其 MIT 许可和声明见 [third-party/Context-Manager-LICENSE.txt](third-party/Context-Manager-LICENSE.txt)。程序中附带 Electron 和 Rust 依赖的许可文本。
+公开提交与标签按 2.3、2.4、2.5 等里程碑保留。下载页只提供当前版本。修改版本时同步更新主项目、MCP、Rust 两个包及其锁文件和 `src-tauri/tauri.local.conf.json`。发布时上传 Setup.exe、ZIP、两份 SHA-256 校验文件和 `update-v2.json`。派生项目发布前需更新 `desktop/updates/artifact.mjs`、`engine/src/update.rs` 和 `src-tauri/src/updates.rs` 中的更新地址。

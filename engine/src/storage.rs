@@ -94,7 +94,7 @@ pub fn folder(root: &Path, id: &str) -> Result<PathBuf> {
     }
     Ok(root.join(id))
 }
-fn account_path(root: &Path, id: &str) -> Result<PathBuf> {
+pub fn account_path(root: &Path, id: &str) -> Result<PathBuf> {
     if id == "self" {
         Ok(root.join("library"))
     } else if valid_id(id) {

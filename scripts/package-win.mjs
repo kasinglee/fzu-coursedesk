@@ -11,11 +11,30 @@ import {
   artifactFilename,
   manifestCandidate,
 } from "../desktop/updates/artifact.mjs";
+const local = process.argv.includes("--tauri-local");
+const tauri = local || process.argv.includes("--tauri");
 const root = path.join(import.meta.dirname, ".."),
-  version = pkg.version;
+  version = local
+    ? JSON.parse(
+        fs.readFileSync(
+          path.join(root, "src-tauri/tauri.local.conf.json"),
+          "utf8",
+        ),
+      ).version
+    : pkg.version;
 if (process.platform !== "win32" || process.arch !== "x64")
   throw Error("Build with x64 Node.js on Windows");
-const release = path.join(root, "release"),
+const sandbox = process.argv.includes("--preview-check");
+if (sandbox && !process.argv.includes("--update-only"))
+  throw Error("A preview must never produce a setup installer");
+const release = path.join(
+    root,
+    local
+      ? "artifacts/tauri-local-install"
+      : sandbox
+        ? "artifacts/installer-250"
+        : "release",
+  ),
   build = path.join(root, "build");
 const id = randomUUID(),
   payload = path.join(build, "payload-" + version + "-" + id);
@@ -40,11 +59,38 @@ function checksum(file) {
 fs.mkdirSync(release, { recursive: true });
 const packed = path.join(build, id + ".7z");
 try {
-  execFileSync(
-    process.execPath,
-    [path.join(root, "scripts/build.mjs"), "--for-setup", id],
-    { stdio: "inherit", windowsHide: true },
-  );
+  if (tauri) {
+    if (sandbox) throw Error("Pick only one package type");
+    const source = path.join(root, "artifacts/tauri-local-bin");
+    fs.mkdirSync(payload, { recursive: true });
+    for (const file of [
+      "福大课表.exe",
+      "WebView2Loader.dll",
+      "Rust-Licenses.txt",
+      "Context-Manager-LICENSE.txt",
+    ])
+      fs.copyFileSync(path.join(source, file), path.join(payload, file));
+  } else if (sandbox) {
+    const source = path.join(root, "artifacts/CourseDesk-2.5-preview");
+    fs.mkdirSync(payload, { recursive: true });
+    for (const file of [
+      "福大课表预览.exe",
+      "WebView2Loader.dll",
+      "Rust-Licenses.txt",
+      "Context-Manager-LICENSE.txt",
+      "预览说明.txt",
+    ]) {
+      fs.copyFileSync(
+        path.join(source, file),
+        path.join(payload, file === "福大课表预览.exe" ? "福大课表.exe" : file),
+      );
+    }
+  } else
+    execFileSync(
+      process.execPath,
+      [path.join(root, "scripts/build.mjs"), "--for-setup", id],
+      { stdio: "inherit", windowsHide: true },
+    );
   compileWindowsInstaller({
     output: path.join(payload, "CourseDesk-Maintenance.exe"),
     icon,
@@ -65,7 +111,17 @@ try {
   }
   fs.writeFileSync(
     path.join(payload, "payload-manifest.json"),
-    JSON.stringify({ product: pkg.name, version, arch: "x64", files }, null, 2),
+    JSON.stringify(
+      {
+        product: pkg.name,
+        version,
+        arch: "x64",
+        ...(sandbox || tauri ? { runtime: "webview2" } : {}),
+        files,
+      },
+      null,
+      2,
+    ),
   );
   if (!process.argv.includes("--update-only")) {
     const decoder = await createWindowsLzma2(payload, packed);

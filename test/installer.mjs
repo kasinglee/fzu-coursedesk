@@ -8,7 +8,17 @@ import assert from "node:assert/strict";
 import { manifestCandidate } from "../desktop/updates/artifact.mjs";
 
 const project = path.join(import.meta.dirname, "..");
-const release = path.join(project, "release");
+const local = process.argv.includes("--tauri-local");
+const tauri = local || process.argv.includes("--tauri");
+const preview = process.argv.includes("--preview-check");
+const release = path.join(
+  project,
+  local
+    ? "artifacts/tauri-local-install"
+    : preview
+      ? "artifacts/installer-250"
+      : "release",
+);
 const info = manifestCandidate(
   JSON.parse(fs.readFileSync(path.join(release, "update-v2.json"))),
 );
@@ -105,13 +115,32 @@ try {
   assert.equal(data.version, info.version);
   const exe = path.join(installed, "福大课表.exe");
   fs.writeFileSync(
-    path.join(installed, "resources/app/desktop/main.mjs"),
+    path.join(
+      installed,
+      preview || tauri
+        ? "WebView2Loader.dll"
+        : "resources/app/desktop/main.mjs",
+    ),
     "damaged",
   );
   run(output, ["--install", "--no-open"]);
   for (const [name, digest] of Object.entries(data.files))
     assert.equal(hash(path.join(installed, name)), digest, name);
-  assert.ok(JSON.parse(run(exe, ["--smoke-test"]).trim()).duo);
+  if (preview || tauri) {
+    assert.equal(data.runtime, "webview2");
+    assert.equal(
+      hash(exe),
+      hash(
+        path.join(
+          project,
+          tauri
+            ? "artifacts/tauri-local-bin/福大课表.exe"
+            : "artifacts/CourseDesk-2.5-preview/福大课表预览.exe",
+        ),
+      ),
+    );
+    run(exe, ["--smoke-test"]);
+  } else assert.ok(JSON.parse(run(exe, ["--smoke-test"]).trim()).duo);
   fs.writeFileSync(marker, JSON.stringify({ ...data, version: "0.1.0" }));
   fs.copyFileSync(original, tmp(info.filename));
   assert.match(

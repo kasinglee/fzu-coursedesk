@@ -1,14 +1,14 @@
 {
   "name": "fzu-coursedesk",
   "productName": "福大课表",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "private": true,
   "type": "module",
   "main": "desktop/main.mjs",
   "scripts": {
     "engine": "node scripts/rust.mjs build",
     "mcp:install": "node mcp/install.mjs",
-    "test:diff": "node test/differential.mjs && node test/mcp-parity.mjs",
+    "test:diff": "npm run tauri:test",
     "bench:core": "node test/performance.mjs",
     "bench:desktop": "node test/desktop-bench.mjs",
     "bench:channels": "electron test/channel-bench.mjs",
@@ -16,14 +16,26 @@
     "start": "npm run engine && electron .",
     "test": "node scripts/rust.mjs test && npm run engine && node --test test/*.test.mjs",
     "smoke": "electron test/smoke.mjs && electron test/portal.mjs && electron test/login.mjs && electron test/enroll.mjs && electron test/flow.mjs && electron test/duo-ui.mjs && electron test/restart.mjs && electron test/dual-sync.mjs && electron test/bid-layout.mjs && electron test/passwords.mjs",
-    "build": "npm run engine && node scripts/build.mjs",
-    "package:win": "npm run engine && node scripts/package-win.mjs",
-    "test:install": "node test/installer.mjs",
-    "package:win:update": "npm run engine && node scripts/package-win.mjs --update-only"
+    "build": "npm run tauri:preview",
+    "package:win": "npm run engine && node scripts/tauri.mjs release",
+    "test:install": "node test/installer.mjs --tauri",
+    "package:win:update": "npm run engine && node scripts/tauri.mjs release --update-only",
+    "tauri:baseline": "node scripts/tauri.mjs baseline",
+    "tauri:probe": "node scripts/tauri.mjs probe",
+    "tauri:preview": "node scripts/tauri.mjs preview",
+    "tauri:test": "npm run tauri:baseline && node scripts/tauri.mjs test && npm run tauri:probe && node test/shell-contract.mjs && node test/shell-campus.mjs && node test/shell-campus.mjs --matched",
+    "tauri:test-installer": "npm run engine && node scripts/package-win.mjs --update-only --preview-check && node test/installer.mjs --preview-check",
+    "tauri:local": "npm run engine && node scripts/tauri.mjs local && node test/installer.mjs --tauri-local",
+    "tauri:report": "node test/shell-report.mjs",
+    "tauri:visual": "node test/shell-visual.mjs",
+    "tauri:bench": "node test/shell-bench.mjs",
+    "legacy:diff": "node test/differential.mjs && node test/mcp-parity.mjs",
+    "electron:build": "npm run engine && node scripts/build.mjs"
   },
   "devDependencies": {
     "electron": "44.9.0",
-    "rcedit": "5.0.2",
-    "prettier": "3.7.4"
+    "pngjs": "^7.0.0",
+    "prettier": "3.7.4",
+    "rcedit": "5.0.2"
   }
 }

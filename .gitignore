@@ -1,6 +1,8 @@
 node_modules/
 /.codex/config.toml
 engine/target/
+src-tauri/target/
+src-tauri/gen/
 artifacts/
 release/
 *.log
